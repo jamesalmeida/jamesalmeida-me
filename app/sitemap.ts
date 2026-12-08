@@ -7,5 +7,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     { url: `${SITE.url}/consulting` },
     { url: `${SITE.url}/about` },
     { url: `${SITE.url}/privacy` },
+    { url: `${SITE.url}/taptop` },
+    { url: `${SITE.url}/taptop/privacy` },
   ];
 }
