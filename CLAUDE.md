@@ -103,7 +103,8 @@ components/
   site-menu.tsx                # Menu sheet: theme, sound, links, booking, recent chats, clear all
   site-page-shell.tsx          # /consulting, /about, /privacy: a back button, then the page
   taptop-shell.tsx             # Dedicated dark hardware shell + nav/footer for /taptop and /taptop/privacy
-  taptop-showcase.tsx          # Interactive iPhone Duo / iPhone / iPad hardware showcase on /taptop
+  taptop-showcase.tsx          # Lazy-loaded 3D device hero controls on /taptop (iPhone Duo, iPhone 18 Pro, iPad mini)
+  taptop-3d-viewer.tsx         # Three.js WebGL GLB viewer (fold/unfold, inside/outside screen, orbit)
   chat-app.tsx                 # Full-screen chat shell (app-shell), header, menu, threads
   thread.tsx                   # Landing (headline + composer) until the first message, then the conversation
   admin-avatar-settings.tsx    # /admin avatar: the package's AvatarEditor (themed) + save
@@ -149,6 +150,7 @@ lib/
   landing-settings.server.ts   # getSiteLanding (cached Convex read), saveSiteLanding
   share-card.ts                # drawShareCard(): the share card on a canvas at time t (browser-only), video type pick
   og.ts                        # OG_IMAGE / OG_VIDEO / OG_MEDIA: the link preview files in public/og, used by every page's metadata
+  taptop-screen-canvas.ts      # Offscreen 2D canvas painters for TapTop's 3D device screen textures
   message-convert.ts           # assistant-ui messages → UIMessage (keeps tools)
   threads.ts                   # New chat + history threads; storage, caps, conversationId, getFirstUserText
   thread-session.ts            # Which chat is on screen; the session counter that decides remounts
