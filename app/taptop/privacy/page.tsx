@@ -1,11 +1,9 @@
+import { ArrowLeft, Mail, ShieldCheck } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
-import { SitePageShell } from "@/components/site-page-shell";
+import { TapTopShell } from "@/components/taptop-shell";
 import { SITE } from "@/data/site";
 import { OG_IMAGE, OG_MEDIA } from "@/lib/og";
-
-const serif =
-  "font-['Iowan_Old_Style','Palatino_Linotype','Book_Antiqua',Georgia,serif]";
 
 const description =
   "Plain-language privacy policy for the TapTop apps on macOS, iOS and iPadOS: no accounts, end-to-end encrypted sessions, and no developer data collection.";
@@ -106,56 +104,96 @@ const SECTIONS: { title: string; body: React.ReactNode }[] = [
 
 export default function TapTopPrivacyPage() {
   return (
-    <SitePageShell backHref="/taptop" backLabel="Back to TapTop">
-      <article className="space-y-10 pb-16">
-        <header className="space-y-3">
-          <p className="eyebrow text-xs text-[var(--muted)]">TapTop: Remote Desktop</p>
-          <h1 className={`text-4xl tracking-[-0.04em] sm:text-5xl ${serif}`}>
-            TapTop Privacy Policy
-          </h1>
-          <p className="max-w-2xl text-sm leading-6 text-[var(--muted)] sm:text-base">
-            How the TapTop apps for macOS, iOS and iPadOS handle your data, in plain terms.
-          </p>
-          <p className="text-xs text-[var(--muted)]">Effective date: December 8, 2026</p>
-          <p className="max-w-2xl text-xs leading-5 text-[var(--muted)]">
-            This policy covers the TapTop apps only. For how this website and its chat work, see the{" "}
-            <Link
-              href="/privacy"
-              className="text-[var(--foreground)] underline underline-offset-4 transition hover:opacity-75"
-              data-cuelume-hover="whisper"
-              data-cuelume-press="tick"
-            >
-              site privacy policy
-            </Link>
-            .
-          </p>
-        </header>
+    <TapTopShell activePage="privacy">
+      <article className="mx-auto max-w-3xl space-y-10 pb-8 pt-10 sm:pt-14">
+        <div className="space-y-6">
+          <Link
+            href="/taptop"
+            className="inline-flex items-center gap-2 rounded-full border border-white/[0.1] bg-[#121826] px-4 py-2 text-xs font-medium text-[#9AA4B2] transition hover:border-white/[0.2] hover:text-[#F2F5FA]"
+            data-cuelume-press="tick"
+          >
+            <ArrowLeft className="h-3.5 w-3.5" aria-hidden />
+            Back to TapTop
+          </Link>
 
-        {SECTIONS.map((section) => (
-          <section key={section.title} className="space-y-3">
-            <h2 className={`text-2xl tracking-[-0.03em] sm:text-3xl ${serif}`}>{section.title}</h2>
-            <div className="max-w-2xl space-y-3 text-sm leading-6 text-[var(--muted)] sm:text-base sm:leading-7">
-              {section.body}
+          <header className="space-y-4">
+            <div className="inline-flex items-center gap-2 rounded-full border border-[#3EDC81]/25 bg-[#3EDC81]/10 px-3 py-1">
+              <ShieldCheck className="h-3.5 w-3.5 text-[#3EDC81]" aria-hidden />
+              <span className="taptop-mono text-[11px] font-medium uppercase tracking-[0.12em] text-[#3EDC81]">
+                TapTop: Remote Desktop
+              </span>
             </div>
-          </section>
-        ))}
 
-        <section className="space-y-3 rounded-[1.5rem] border border-[var(--border)] bg-[var(--panel)] p-6">
-          <h2 className={`text-2xl tracking-[-0.03em] sm:text-3xl ${serif}`}>Contact</h2>
-          <p className="text-sm leading-6 text-[var(--muted)]">
-            Questions about this policy or TapTop support? Email me at{" "}
-            <a
-              href={`mailto:${SITE.email}`}
-              className="text-[var(--foreground)] underline underline-offset-4 transition hover:opacity-75"
-              data-cuelume-hover="whisper"
-              data-cuelume-press="tick"
+            <h1 className="text-4xl font-bold tracking-[-0.04em] text-[#F2F5FA] sm:text-5xl">
+              TapTop Privacy Policy
+            </h1>
+
+            <p className="max-w-2xl text-base leading-7 text-[#9AA4B2]">
+              How the TapTop apps for macOS, iOS and iPadOS handle your data, in plain terms.
+            </p>
+
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-[#6B7686]">
+              <span className="taptop-mono text-[#9AA4B2]">Effective date: December 8, 2026</span>
+              <span aria-hidden>·</span>
+              <span>
+                Covers the TapTop apps only. For this website and its chat, see the{" "}
+                <Link
+                  href="/privacy"
+                  className="text-[#5B9DFF] underline-offset-4 hover:underline"
+                  data-cuelume-hover="whisper"
+                  data-cuelume-press="tick"
+                >
+                  site privacy policy
+                </Link>
+                .
+              </span>
+            </div>
+          </header>
+        </div>
+
+        <div className="space-y-4">
+          {SECTIONS.map((section) => (
+            <section
+              key={section.title}
+              className="space-y-3 rounded-[20px] border border-white/[0.08] bg-[#121826] p-6 shadow-[inset_0_1px_0_rgba(255,255,255,0.04)]"
             >
-              {SITE.email}
-            </a>
-            .
-          </p>
+              <h2 className="text-xl font-semibold tracking-[-0.02em] text-[#F2F5FA] sm:text-2xl">
+                {section.title}
+              </h2>
+              <div className="space-y-3 text-sm leading-6 text-[#9AA4B2] sm:text-[15px] sm:leading-7">
+                {section.body}
+              </div>
+            </section>
+          ))}
+        </div>
+
+        <section className="flex flex-col items-start justify-between gap-4 rounded-[20px] border border-white/[0.1] bg-[#141C2D] p-6 sm:flex-row sm:items-center">
+          <div className="space-y-1.5">
+            <h2 className="text-xl font-semibold tracking-[-0.02em] text-[#F2F5FA]">Contact</h2>
+            <p className="text-sm leading-6 text-[#9AA4B2]">
+              Questions about this policy or TapTop support? Email me at{" "}
+              <a
+                href={`mailto:${SITE.email}`}
+                className="font-medium text-[#F2F5FA] underline decoration-[#F5B83D]/60 underline-offset-4 transition hover:text-[#F5B83D]"
+                data-cuelume-hover="whisper"
+                data-cuelume-press="tick"
+              >
+                {SITE.email}
+              </a>
+              .
+            </p>
+          </div>
+          <a
+            href={`mailto:${SITE.email}`}
+            className="inline-flex h-11 shrink-0 items-center gap-2 rounded-xl bg-[#F5B83D] px-4 text-sm font-semibold text-[#0A0F18] transition hover:bg-[#f7c459]"
+            data-cuelume-hover="whisper"
+            data-cuelume-press="tick"
+          >
+            <Mail className="h-4 w-4" aria-hidden />
+            Email support
+          </a>
         </section>
       </article>
-    </SitePageShell>
+    </TapTopShell>
   );
 }
