@@ -12,8 +12,7 @@ import {
 } from "@/lib/taptop-screen-canvas";
 
 export type TapTopDeviceId = "iphone-duo" | "iphone-18-pro" | "ipad-mini";
-export type DuoPosture = "closed" | "laptop" | "flat";
-export type DuoSide = "inside" | "outside";
+export type DuoViewId = "laptop" | "flat" | "closed";
 
 const MODEL_URLS: Record<TapTopDeviceId, string> = {
   "iphone-duo": "/models/taptop/iphone-duo.glb",
@@ -21,10 +20,10 @@ const MODEL_URLS: Record<TapTopDeviceId, string> = {
   "ipad-mini": "/models/taptop/ipad-mini.glb",
 };
 
-const POSTURE_ANGLES: Record<DuoPosture, number> = {
-  closed: 0,
+const VIEW_ANGLES: Record<DuoViewId, number> = {
   laptop: 112,
   flat: 180,
+  closed: 0,
 };
 
 type CachedModel = {
@@ -72,7 +71,6 @@ function buildDuoModel(asset: THREE.Group): CachedModel {
     throw new Error("Duo model missing expected hinge or display meshes");
   }
 
-  // Create HiDPI textures for cover and inner displays
   const coverCanvas = document.createElement("canvas");
   coverCanvas.width = 784;
   coverCanvas.height = 1140;
@@ -93,7 +91,6 @@ function buildDuoModel(asset: THREE.Group): CachedModel {
   innerTex.magFilter = THREE.LinearFilter;
   innerTex.generateMipmaps = false;
 
-  // Map cover-display UVs (faces -Z on left-half: right is -X, up is +Y)
   cover.geometry.computeBoundingBox();
   const coverBounds = cover.geometry.boundingBox!;
   const coverSize = coverBounds.getSize(new THREE.Vector3());
@@ -108,9 +105,6 @@ function buildDuoModel(asset: THREE.Group): CachedModel {
   cover.geometry.setAttribute("uv", new THREE.BufferAttribute(coverUv, 2));
   cover.material = new THREE.MeshBasicMaterial({ map: coverTex, toneMapped: false });
 
-  // Map inner display UVs directly in laptop-mode portrait orientation:
-  // When rolled +90deg around Z, +X is UP (top half = innerRight), -X is DOWN (bottom half = innerLeft),
-  // +Y is LEFT, -Y is RIGHT.
   const innerBounds = new THREE.Box3();
   for (const mesh of [innerLeft, innerRight]) {
     mesh.geometry.computeBoundingBox();
@@ -130,7 +124,6 @@ function buildDuoModel(asset: THREE.Group): CachedModel {
     mesh.material = innerMat;
   }
 
-  // Normalize scale from centimeters to ~2.4 scene units for consistent camera framing
   const root = new THREE.Group();
   const content = new THREE.Group();
   content.scale.setScalar(0.155);
@@ -165,7 +158,7 @@ function buildDuoModel(asset: THREE.Group): CachedModel {
     content.position.copy(localBounds.getCenter(new THREE.Vector3())).negate();
   };
 
-  setAngle(POSTURE_ANGLES.laptop);
+  setAngle(VIEW_ANGLES.laptop);
 
   return {
     root,
@@ -197,7 +190,6 @@ function buildRigidModel(asset: THREE.Group, device: "iphone-18-pro" | "ipad-min
   }
   const screenMesh = display as THREE.Mesh;
 
-  // Match iPad mini's sleeker 8.3" silhouette (0.69 aspect vs iPad Pro 13" 0.765)
   if (device === "ipad-mini") {
     asset.scale.set(0.9, 1, 1);
   }
@@ -249,97 +241,75 @@ function buildRigidModel(asset: THREE.Group, device: "iphone-18-pro" | "ipad-min
   };
 }
 
-/** Computes the target hero orientation quaternion for a device/posture/side. */
 function targetPoseQuaternion(
   device: TapTopDeviceId,
-  posture: DuoPosture,
-  side: DuoSide,
+  duoView: DuoViewId,
   angle: number,
 ): THREE.Quaternion {
   const q = new THREE.Quaternion();
   if (device === "iphone-duo") {
-    if (side === "outside") {
-      // Turn the cover display (on left-half, normal -Z) directly toward the viewer (+Z)
+    if (duoView === "closed") {
       const radians = ((180 - Math.min(180, Math.max(0, angle))) * Math.PI) / 360;
       const faceCover = new THREE.Quaternion().setFromAxisAngle(
         new THREE.Vector3(0, 1, 0),
         Math.PI - radians,
       );
-      const heroTilt = new THREE.Quaternion().setFromEuler(new THREE.Euler(0.08, -0.28, 0, "YXZ"));
+      const heroTilt = new THREE.Quaternion().setFromEuler(new THREE.Euler(0.06, -0.22, 0, "YXZ"));
       return q.copy(heroTilt).multiply(faceCover);
     }
 
-    // Inside screen: roll +90deg around Z so the fold is horizontal (Mac screen top, keyboard bottom).
-    // Negative X rotation pitches the top half upright and the bottom keyboard deck forward like a real laptop.
     const roll = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 0, 1), Math.PI / 2);
-    if (posture === "laptop") {
+    if (duoView === "laptop") {
       const hero = new THREE.Quaternion().setFromEuler(new THREE.Euler(-0.44, -0.32, 0, "YXZ"));
       return q.copy(hero).multiply(roll);
     }
-    const flatHero = new THREE.Quaternion().setFromEuler(new THREE.Euler(-0.06, -0.18, 0, "YXZ"));
+    const flatHero = new THREE.Quaternion().setFromEuler(new THREE.Euler(-0.04, -0.16, 0, "YXZ"));
     return q.copy(flatHero).multiply(roll);
   }
 
   if (device === "iphone-18-pro") {
-    return q.setFromEuler(new THREE.Euler(0.06, -0.26, 0, "YXZ"));
+    return q.setFromEuler(new THREE.Euler(0.04, -0.16, 0, "YXZ"));
   }
 
-  // iPad mini in sleek upright 3/4 showcase angle
-  return q.setFromEuler(new THREE.Euler(0.08, -0.22, 0, "YXZ"));
+  return q.setFromEuler(new THREE.Euler(0.05, -0.14, 0, "YXZ"));
 }
 
 export function TapTop3DViewer({
   device,
-  posture,
-  side,
-  foldAngle,
-  resetToken,
-  onOrbitedChange,
+  duoView,
 }: {
   device: TapTopDeviceId;
-  posture: DuoPosture;
-  side: DuoSide;
-  foldAngle: number;
-  resetToken: number;
-  onOrbitedChange: (orbited: boolean) => void;
+  duoView: DuoViewId;
 }) {
   const containerRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [status, setStatus] = useState<"loading" | "ready" | "error">("loading");
 
+  const initialAngle = VIEW_ANGLES[duoView];
   const stateRef = useRef({
     device,
-    posture,
-    side,
-    targetAngle: foldAngle,
-    currentAngle: foldAngle,
-    targetQuat: targetPoseQuaternion(device, posture, side, foldAngle),
-    currentQuat: targetPoseQuaternion(device, posture, side, foldAngle),
-    userOrbited: false,
-    dragging: false,
-    lastX: 0,
-    lastY: 0,
+    duoView,
+    targetAngle: initialAngle,
+    currentAngle: initialAngle,
+    targetQuat: targetPoseQuaternion(device, duoView, initialAngle),
+    currentQuat: targetPoseQuaternion(device, duoView, initialAngle),
     invalidate: () => {},
   });
 
-  // Update target pose when props change
   useEffect(() => {
     const s = stateRef.current;
     const deviceChanged = s.device !== device;
+    const nextAngle = VIEW_ANGLES[duoView];
     s.device = device;
-    s.posture = posture;
-    s.side = side;
-    s.targetAngle = foldAngle;
-    s.targetQuat = targetPoseQuaternion(device, posture, side, foldAngle);
-    s.userOrbited = false;
-    onOrbitedChange(false);
+    s.duoView = duoView;
+    s.targetAngle = nextAngle;
+    s.targetQuat = targetPoseQuaternion(device, duoView, nextAngle);
     if (deviceChanged) {
       s.currentQuat.copy(s.targetQuat);
     }
     s.invalidate();
-  }, [device, posture, side, foldAngle, resetToken, onOrbitedChange]);
+  }, [device, duoView]);
 
-  // Main WebGL setup + model loader lifecycle
   useEffect(() => {
     const container = containerRef.current;
     const canvas = canvasRef.current;
@@ -369,9 +339,8 @@ export function TapTop3DViewer({
 
     const scene = new THREE.Scene();
     const camera = new THREE.PerspectiveCamera(34, 1, 0.1, 100);
-    camera.position.set(0, 0, 5.4);
+    camera.position.set(0, 0, 5.2);
 
-    // Studio environment reflections + 4-light rig (inspired by t3code's device viewer)
     const pmrem = new THREE.PMREMGenerator(renderer);
     const roomEnv = new RoomEnvironment();
     const envTarget = pmrem.fromScene(roomEnv, 0.04);
@@ -401,20 +370,20 @@ export function TapTop3DViewer({
 
     const bounds = new THREE.Box3();
     const sizeVec = new THREE.Vector3();
-    let currentCamDist = 5.4;
+    let currentCamDist = 5.2;
 
     const fitCameraDistance = () => {
-      if (!activeModel) return 5.4;
+      if (!activeModel) return 5.2;
       stage.updateWorldMatrix(true, true);
       bounds.setFromObject(stage);
-      if (bounds.isEmpty()) return 5.4;
+      if (bounds.isEmpty()) return 5.2;
       bounds.getSize(sizeVec);
       const halfFov = (camera.fov * Math.PI) / 360;
       const tanY = Math.tan(halfFov);
       const tanX = tanY * Math.max(0.5, camera.aspect);
       const distY = sizeVec.y / (2 * tanY);
       const distX = sizeVec.x / (2 * tanX);
-      return Math.max(3.1, Math.max(distX, distY) * 1.32 + sizeVec.z * 0.65);
+      return Math.max(2.9, Math.max(distX, distY) * 1.2 + sizeVec.z * 0.6);
     };
 
     const resize = () => {
@@ -438,33 +407,28 @@ export function TapTop3DViewer({
       let needsAnotherFrame = false;
 
       if (activeModel) {
-        // Animate fold angle for Duo
         if (activeModel.kind === "duo" && activeModel.setAngle) {
           const diff = s.targetAngle - s.currentAngle;
           if (reducedMotion || Math.abs(diff) < 0.08) {
             s.currentAngle = s.targetAngle;
           } else {
-            s.currentAngle += diff * (1 - Math.exp(-10 * dt));
+            s.currentAngle += diff * (1 - Math.exp(-8.5 * dt));
             needsAnotherFrame = true;
           }
           activeModel.setAngle(s.currentAngle);
           activeModel.setInnerMode?.(s.currentAngle >= 155 ? "flat" : "laptop");
 
-          // If showing the outside screen while angle animates, keep cover facing viewer
-          if (s.side === "outside" && !s.userOrbited) {
-            s.targetQuat = targetPoseQuaternion("iphone-duo", s.posture, "outside", s.currentAngle);
+          if (s.duoView === "closed") {
+            s.targetQuat = targetPoseQuaternion("iphone-duo", "closed", s.currentAngle);
           }
         }
 
-        // Smoothly interpolate orientation unless dragging
-        if (!s.dragging && !s.userOrbited) {
-          const angleDiff = s.currentQuat.angleTo(s.targetQuat);
-          if (reducedMotion || angleDiff < 0.002) {
-            s.currentQuat.copy(s.targetQuat);
-          } else {
-            s.currentQuat.slerp(s.targetQuat, 1 - Math.exp(-9 * dt));
-            needsAnotherFrame = true;
-          }
+        const angleDiff = s.currentQuat.angleTo(s.targetQuat);
+        if (reducedMotion || angleDiff < 0.002) {
+          s.currentQuat.copy(s.targetQuat);
+        } else {
+          s.currentQuat.slerp(s.targetQuat, 1 - Math.exp(-8 * dt));
+          needsAnotherFrame = true;
         }
 
         stage.quaternion.copy(s.currentQuat);
@@ -474,7 +438,7 @@ export function TapTop3DViewer({
         if (reducedMotion || Math.abs(distDiff) < 0.005) {
           currentCamDist = targetDist;
         } else {
-          currentCamDist += distDiff * (1 - Math.exp(-9 * dt));
+          currentCamDist += distDiff * (1 - Math.exp(-8.5 * dt));
           needsAnotherFrame = true;
         }
         camera.position.set(0, 0, currentCamDist);
@@ -559,73 +523,28 @@ export function TapTop3DViewer({
     resize();
     void ensureDeviceLoaded(stateRef.current.device);
 
-    // Pointer orbit interaction
-    const onPointerDown = (event: PointerEvent) => {
-      const s = stateRef.current;
-      s.dragging = true;
-      s.lastX = event.clientX;
-      s.lastY = event.clientY;
-      canvas.setPointerCapture(event.pointerId);
-    };
-
-    const onPointerMove = (event: PointerEvent) => {
-      const s = stateRef.current;
-      if (!s.dragging) return;
-      const dx = event.clientX - s.lastX;
-      const dy = event.clientY - s.lastY;
-      s.lastX = event.clientX;
-      s.lastY = event.clientY;
-      if (Math.abs(dx) + Math.abs(dy) < 0.5) return;
-
-      if (!s.userOrbited) {
-        s.userOrbited = true;
-        onOrbitedChange(true);
-      }
-
-      const yaw = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), dx * 0.0085);
-      const pitch = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), dy * 0.0085);
-      s.currentQuat.premultiply(yaw).premultiply(pitch).normalize();
-      scheduleFrame();
-    };
-
-    const onPointerUp = (event: PointerEvent) => {
-      stateRef.current.dragging = false;
-      if (canvas.hasPointerCapture(event.pointerId)) {
-        canvas.releasePointerCapture(event.pointerId);
-      }
-    };
-
-    canvas.addEventListener("pointerdown", onPointerDown);
-    canvas.addEventListener("pointermove", onPointerMove);
-    canvas.addEventListener("pointerup", onPointerUp);
-    canvas.addEventListener("pointercancel", onPointerUp);
-
     return () => {
       disposed = true;
       activeLoad?.abort();
       if (rafId) window.cancelAnimationFrame(rafId);
       observer.disconnect();
-      canvas.removeEventListener("pointerdown", onPointerDown);
-      canvas.removeEventListener("pointermove", onPointerMove);
-      canvas.removeEventListener("pointerup", onPointerUp);
-      canvas.removeEventListener("pointercancel", onPointerUp);
       for (const model of cache.values()) model.dispose();
       cache.clear();
       scene.environment = null;
       envTarget.dispose();
       renderer.dispose();
     };
-  }, [onOrbitedChange]);
+  }, []);
 
   return (
     <div
       ref={containerRef}
-      className="relative h-[380px] w-full select-none sm:h-[460px]"
+      className="relative h-[380px] w-full select-none sm:h-[470px]"
     >
       <canvas
         ref={canvasRef}
-        aria-label="Interactive 3D TapTop device preview"
-        className="h-full w-full cursor-grab touch-none active:cursor-grabbing"
+        aria-label="3D TapTop device preview"
+        className="pointer-events-none h-full w-full"
       />
 
       {status === "loading" ? (
@@ -645,7 +564,7 @@ export function TapTop3DViewer({
           <div className="max-w-sm space-y-2 rounded-2xl border border-white/[0.1] bg-[#121826] p-6">
             <p className="text-sm font-medium text-[#F2F5FA]">3D preview unavailable</p>
             <p className="text-xs leading-5 text-[#9AA4B2]">
-              Your browser doesn&apos;t have WebGL enabled for the interactive device preview.
+              Your browser doesn&apos;t have WebGL enabled for the device preview.
             </p>
           </div>
         </div>

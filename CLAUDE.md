@@ -104,7 +104,7 @@ components/
   site-page-shell.tsx          # /consulting, /about, /privacy: a back button, then the page
   taptop-shell.tsx             # Dedicated dark hardware shell + nav/footer for /taptop and /taptop/privacy
   taptop-showcase.tsx          # Lazy-loaded 3D device hero controls on /taptop (iPhone Duo, iPhone 18 Pro, iPad mini)
-  taptop-3d-viewer.tsx         # Three.js WebGL GLB viewer (fold/unfold, inside/outside screen, orbit)
+  taptop-3d-viewer.tsx         # Three.js WebGL GLB viewer (frameless transparent stage, preset animated views)
   chat-app.tsx                 # Full-screen chat shell (app-shell), header, menu, threads
   thread.tsx                   # Landing (headline + composer) until the first message, then the conversation
   admin-avatar-settings.tsx    # /admin avatar: the package's AvatarEditor (themed) + save
