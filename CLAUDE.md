@@ -101,7 +101,9 @@ components/
   admin-landing-settings.tsx   # /admin Landing: headlines in the A/B test, example prompts, time per example
   admin-share-card.tsx         # /admin Share card: edit the link-preview card, animated canvas preview, PNG + video download
   site-menu.tsx                # Menu sheet: theme, sound, links, booking, recent chats, clear all
-  site-page-shell.tsx          # /consulting, /about, /privacy, /taptop, /taptop/privacy: a back button, then the page
+  site-page-shell.tsx          # /consulting, /about, /privacy: a back button, then the page
+  taptop-shell.tsx             # Dedicated dark hardware shell + nav/footer for /taptop and /taptop/privacy
+  taptop-showcase.tsx          # Interactive iPhone Duo / iPhone / iPad hardware showcase on /taptop
   chat-app.tsx                 # Full-screen chat shell (app-shell), header, menu, threads
   thread.tsx                   # Landing (headline + composer) until the first message, then the conversation
   admin-avatar-settings.tsx    # /admin avatar: the package's AvatarEditor (themed) + save
@@ -251,7 +253,7 @@ Model ids live in `lib/models.ts` and `lib/models.server.ts`. Remove a model the
 - On phones the booking button lives only in the menu and in the booking/brief cards.
 - Menu (`SiteMenu`, a `Modal` with `layout="sheet"`: a floating rounded card at the top on phones, 16 px from the edges, and a 480 px card at the top right from `sm`; its height fits the contents and scrolls when they don't fit) morphs out of the Menu button: a surface layer animates from the button's box (a circle, with its border fading out) to the panel's box, then the contents fade in. Closing reverses it, folding back into the button. With reduced motion it only fades. It draws its own fading, blurred backdrop, and a click outside the card closes it. Closing (button, Escape, backdrop, or after New chat / a recent chat / Clear all) animates first and then calls `onClose`. theme chooser (System / Light / Dark, icon buttons with `aria-pressed`), an icon-only sound button, close; then New chat, How I can help, Why I do this, Email me, Privacy (large, slightly tight tracking, underlined on hover and focus); the booking button; and a Recent chats card with per-chat delete and "Clear all chats" (with a confirm step).
 - Before hydration, `StaticIntro` renders the same header and landing in the same frame (no layout shift) with the real h1 and crawlable links. No prices.
-- `/consulting`, `/about`, `/privacy`, `/taptop` and `/taptop/privacy` are normal scrolling pages (`.site-page`, `SitePageShell`) with a single back button at the top, no nav bar.
+- `/consulting`, `/about` and `/privacy` are normal scrolling pages (`.site-page`, `SitePageShell`) with a single back button at the top, no nav bar. `/taptop` and `/taptop/privacy` use their own dedicated dark hardware aesthetic (`.taptop-page`, `TapTopShell`).
 
 ### Persistence
 - There is one built-in thread, `new-chat` (the landing), and it is always empty. User messages live in `localStorage` per thread. A stored active id that is no longer valid (e.g. the old pinned threads `projects`, `work-with-me`) falls back to `new-chat` (`resolveActiveThreadId`), and their stored messages are pruned.
