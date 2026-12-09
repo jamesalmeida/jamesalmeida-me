@@ -459,18 +459,20 @@ export function TapTop3DViewer({
           activeModel.setAngle(s.currentAngle);
           activeModel.setInnerMode?.(s.currentAngle >= 155 ? "flat" : "laptop");
 
-          if (s.duoView === "closed") {
+          if (s.device === "iphone-duo" && !s.exiting && s.duoView === "closed") {
             s.targetQuat = targetPoseQuaternion("iphone-duo", "closed", s.currentAngle);
           }
         }
 
-        // 2. Smooth base orientation slerp between preset views
-        const angleDiff = s.currentQuat.angleTo(s.targetQuat);
-        if (reducedMotion || angleDiff < 0.002) {
-          s.currentQuat.copy(s.targetQuat);
-        } else {
-          s.currentQuat.slerp(s.targetQuat, 1 - Math.exp(-8 * dt));
-          needsAnotherFrame = true;
+        // 2. Smooth base orientation slerp between preset views (keep outgoing pose steady while exiting)
+        if (!s.exiting) {
+          const angleDiff = s.currentQuat.angleTo(s.targetQuat);
+          if (reducedMotion || angleDiff < 0.002) {
+            s.currentQuat.copy(s.targetQuat);
+          } else {
+            s.currentQuat.slerp(s.targetQuat, 1 - Math.exp(-8 * dt));
+            needsAnotherFrame = true;
+          }
         }
 
         // 3. Interactive +-20deg peek drag + elastic spring bounce-back
@@ -602,6 +604,7 @@ export function TapTop3DViewer({
       s.dragPitch = 0;
       s.dragYawVel = 0;
       s.dragPitchVel = 0;
+      s.targetQuat = targetPoseQuaternion(id, s.duoView, s.currentAngle);
       s.currentQuat.copy(s.targetQuat);
 
       if (model.kind === "duo" && model.setAngle) {
