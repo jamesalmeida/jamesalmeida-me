@@ -74,25 +74,6 @@ export default function TapTopPage() {
           <div className="-mt-2 sm:-mt-4">
             <TapTopShowcase />
           </div>
-
-          <div className="flex flex-wrap items-center justify-center gap-3 pt-4 sm:pt-6">
-            <div className="inline-flex h-10 items-center gap-2 rounded-full border border-white/[0.1] bg-[#121826]/90 px-4 shadow-[inset_0_1px_0_rgba(255,255,255,0.06)]">
-              <span className="h-2 w-2 rounded-full bg-[#3EDC81] shadow-[0_0_8px_rgba(62,220,129,0.8)]" />
-              <span className="taptop-mono text-[11px] font-medium uppercase tracking-[0.12em] text-[#9AA4B2]">
-                In development · Private testing
-              </span>
-            </div>
-
-            <button
-              type="button"
-              disabled
-              aria-disabled="true"
-              className="inline-flex h-10 cursor-not-allowed items-center gap-2 rounded-full border border-white/[0.1] bg-[#121826]/80 px-4 text-xs font-medium text-[#9AA4B2] opacity-85 shadow-[inset_0_1px_0_rgba(255,255,255,0.05)] sm:text-sm"
-            >
-              <span className="h-2 w-2 rounded-full bg-[#5B9DFF]" aria-hidden />
-              TestFlight beta — coming soon
-            </button>
-          </div>
         </section>
 
         {/* How it works — bento grid */}
@@ -299,6 +280,26 @@ export default function TapTopPage() {
             </div>
           </div>
         </section>
+
+        {/* Beta status pills */}
+        <div className="flex flex-wrap items-center justify-center gap-3">
+          <div className="inline-flex h-10 items-center gap-2 rounded-full border border-white/[0.1] bg-[#121826]/90 px-4 shadow-[inset_0_1px_0_rgba(255,255,255,0.06)]">
+            <span className="h-2 w-2 rounded-full bg-[#3EDC81] shadow-[0_0_8px_rgba(62,220,129,0.8)]" />
+            <span className="taptop-mono text-[11px] font-medium uppercase tracking-[0.12em] text-[#9AA4B2]">
+              In development · Private testing
+            </span>
+          </div>
+
+          <button
+            type="button"
+            disabled
+            aria-disabled="true"
+            className="inline-flex h-10 cursor-not-allowed items-center gap-2 rounded-full border border-white/[0.1] bg-[#121826]/80 px-4 text-xs font-medium text-[#9AA4B2] opacity-85 shadow-[inset_0_1px_0_rgba(255,255,255,0.05)] sm:text-sm"
+          >
+            <span className="h-2 w-2 rounded-full bg-[#5B9DFF]" aria-hidden />
+            TestFlight beta — coming soon
+          </button>
+        </div>
 
         {/* Support */}
         <section
