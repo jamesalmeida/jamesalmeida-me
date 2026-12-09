@@ -19,26 +19,26 @@ export function TapTopHeader({ activePage }: { activePage: "home" | "privacy" })
     const heroTitle = document.getElementById("taptop-hero-title");
     if (!heroTitle) return;
 
-    const updateFromRect = () => {
+    const update = () => {
+      const scrolled = scrollRoot ? scrollRoot.scrollTop : window.scrollY;
+      if (scrolled <= 10) {
+        setRevealed(false);
+        return;
+      }
       const rootTop = scrollRoot?.getBoundingClientRect().top ?? 0;
       const titleRect = heroTitle.getBoundingClientRect();
       setRevealed(titleRect.bottom <= rootTop + 8);
     };
 
-    updateFromRect();
+    update();
+    const target: EventTarget = scrollRoot ?? window;
+    target.addEventListener("scroll", update, { passive: true });
+    window.addEventListener("resize", update, { passive: true });
 
-    const observer = new IntersectionObserver(
-      (entries) => {
-        const entry = entries[0];
-        if (!entry) return;
-        const rootTop = entry.rootBounds?.top ?? 0;
-        setRevealed(!entry.isIntersecting && entry.boundingClientRect.bottom <= rootTop + 16);
-      },
-      { root: scrollRoot ?? null, threshold: 0 },
-    );
-    observer.observe(heroTitle);
-
-    return () => observer.disconnect();
+    return () => {
+      target.removeEventListener("scroll", update);
+      window.removeEventListener("resize", update);
+    };
   }, [activePage]);
 
   const isOverlay = activePage === "home";

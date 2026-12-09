@@ -57,8 +57,8 @@ export default function TapTopPage() {
     <TapTopShell activePage="home">
       <div className="space-y-16 pb-8 pt-6 sm:space-y-24 sm:pt-8">
         {/* Hero */}
-        <section className="space-y-3 sm:space-y-4">
-          <div className="mx-auto max-w-2xl space-y-2 text-center sm:space-y-2.5">
+        <section className="space-y-1 sm:space-y-1.5">
+          <div className="relative z-10 mx-auto max-w-3xl space-y-2 text-center sm:space-y-2.5">
             <h1
               id="taptop-hero-title"
               className="text-4xl font-bold tracking-[-0.045em] text-[#F2F5FA] sm:text-5xl lg:text-6xl"
@@ -66,12 +66,14 @@ export default function TapTopPage() {
               TapTop
             </h1>
 
-            <p className="mx-auto max-w-xl text-base leading-relaxed text-[#9AA4B2] sm:text-lg sm:leading-7">
+            <p className="mx-auto max-w-3xl text-balance text-base leading-relaxed text-[#9AA4B2] sm:text-lg sm:leading-7">
               Use your own Mac from your iPhone or iPad, like a laptop in your pocket.
             </p>
           </div>
 
-          <TapTopShowcase />
+          <div className="-mt-2 sm:-mt-4">
+            <TapTopShowcase />
+          </div>
 
           <div className="flex flex-wrap items-center justify-center gap-3 pt-4 sm:pt-6">
             <div className="inline-flex h-10 items-center gap-2 rounded-full border border-white/[0.1] bg-[#121826]/90 px-4 shadow-[inset_0_1px_0_rgba(255,255,255,0.06)]">
