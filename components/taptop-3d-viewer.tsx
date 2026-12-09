@@ -31,7 +31,7 @@ const VIEW_ANGLES: Record<DuoViewId, number> = {
 // Maximum interactive peek tilt (~20 degrees) before rubber-banding & springing back.
 const MAX_TILT_RAD = (20 * Math.PI) / 180;
 const TRANSITION_OUT_MS = 160;
-// Duration over which floating ramps smoothly from 0 -> 1 after initial poster swap.
+// Duration over which floating ramps smoothly from 0 -> 1 after a poster handoff.
 const FLOAT_RAMP_SECONDS = 1.4;
 
 type CachedModel = {
@@ -283,18 +283,17 @@ export function TapTop3DViewer({
   duoView,
   onInteract,
   onFirstFrame,
+  onPosterNeeded,
 }: {
   device: TapTopDeviceId;
   duoView: DuoViewId;
   onInteract?: () => void;
   onFirstFrame?: () => void;
+  onPosterNeeded?: (needed: boolean) => void;
 }) {
   const containerRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
-  // Only show the subtle loading pill when switching to a device that isn't cached yet
-  // (never during initial Duo load, because the static poster covers it seamlessly).
-  const [switchingLoading, setSwitchingLoading] = useState(false);
-  const [hasFirstFrame, setHasFirstFrame] = useState(false);
+  const [smoothFade, setSmoothFade] = useState(false);
   const [canvasVisible, setCanvasVisible] = useState(false);
 
   const initialAngle = VIEW_ANGLES[duoView];
@@ -322,12 +321,14 @@ export function TapTop3DViewer({
     onPropUpdate: () => {},
     onInteract,
     onFirstFrame,
+    onPosterNeeded,
   });
 
   useEffect(() => {
     stateRef.current.onInteract = onInteract;
     stateRef.current.onFirstFrame = onFirstFrame;
-  }, [onInteract, onFirstFrame]);
+    stateRef.current.onPosterNeeded = onPosterNeeded;
+  }, [onInteract, onFirstFrame, onPosterNeeded]);
 
   useEffect(() => {
     const s = stateRef.current;
@@ -357,7 +358,7 @@ export function TapTop3DViewer({
         powerPreference: "low-power",
       });
     } catch {
-      // Leave the static poster visible cleanly when WebGL isn't available.
+      // Leave the static posters visible cleanly when WebGL isn't available.
       return;
     }
 
@@ -543,7 +544,7 @@ export function TapTop3DViewer({
           }
         }
 
-        // Smoothstep ramp from 0 -> 1 so the handoff from the still poster starts at exact rest.
+        // Smoothstep ramp from 0 -> 1 so any handoff from a still poster starts at exact rest.
         let floatY = 0;
         if (shouldKeepFloating()) {
           floatElapsed += dt;
@@ -648,7 +649,7 @@ export function TapTop3DViewer({
       }, 350);
     };
 
-    const installModel = (id: TapTopDeviceId, model: CachedModel, isFirstLoad: boolean) => {
+    const installModel = (id: TapTopDeviceId, model: CachedModel, fromPoster: boolean) => {
       if (activeModel) stage.remove(activeModel.root);
       activeModel = model;
       stage.add(model.root);
@@ -670,13 +671,13 @@ export function TapTop3DViewer({
         model.setInnerMode?.(s.currentAngle >= 155 ? "flat" : "laptop");
       }
 
-      // On first load, start at exact rest (scale=1, y=0, twist=0, float=0) so the
-      // swap from the static poster is completely invisible, then float eases in smoothly.
-      if (isFirstLoad || reducedMotion) {
+      // When swapping in from a static poster, start at exact rest (scale=1, y=0, twist=0, float=0)
+      // so the handoff is invisible, then smoothstep-ramp floating from zero velocity.
+      if (fromPoster || reducedMotion) {
         s.enterScale = 1;
         s.enterY = 0;
         s.enterTwist = 0;
-        if (isFirstLoad) floatElapsed = 0;
+        if (fromPoster) floatElapsed = 0;
       } else {
         s.enterScale = 0.88;
         s.enterY = 0.14;
@@ -693,36 +694,36 @@ export function TapTop3DViewer({
       // Render frame 0 synchronously so the WebGL buffer is populated before revealing.
       renderer.render(scene, camera);
 
-      setSwitchingLoading(false);
+      setSmoothFade(!fromPoster);
       setCanvasVisible(true);
 
-      if (!notifiedFirstFrame) {
-        notifiedFirstFrame = true;
+      if (fromPoster) {
         window.requestAnimationFrame(() => {
-          if (disposed) return;
-          setHasFirstFrame(true);
-          stateRef.current.onFirstFrame?.();
+          if (disposed || stateRef.current.device !== id) return;
+          stateRef.current.onPosterNeeded?.(false);
+          if (!notifiedFirstFrame) {
+            notifiedFirstFrame = true;
+            stateRef.current.onFirstFrame?.();
+          }
         });
+      } else if (!notifiedFirstFrame) {
+        notifiedFirstFrame = true;
+        stateRef.current.onFirstFrame?.();
       }
 
       startBackgroundPreload();
       scheduleFrame();
     };
 
-    const loadAndInstall = async (id: TapTopDeviceId, isFirstLoad: boolean) => {
-      const alreadyCached = cache.has(id);
-      if ((!isFirstLoad || id !== "iphone-duo") && !alreadyCached) {
-        setSwitchingLoading(true);
-      }
-
+    const loadAndInstall = async (id: TapTopDeviceId, fromPoster: boolean) => {
       try {
         const built = await fetchAndBuildModel(id);
         if (stateRef.current.device === id && !disposed) {
-          installModel(id, built, isFirstLoad);
+          installModel(id, built, fromPoster);
         }
       } catch (err) {
         if ((err as Error)?.name === "AbortError" || disposed) return;
-        setSwitchingLoading(false);
+        // Leave the matching poster visible if loading fails.
       }
     };
 
@@ -733,28 +734,39 @@ export function TapTop3DViewer({
         swapTimer = null;
       }
 
-      if (!activeModel || s.displayedDevice === null) {
-        void loadAndInstall(id, true);
-        return;
-      }
-
-      if (s.displayedDevice === id && !s.exiting) {
+      // Already showing this device (e.g. changing Duo posture): stay live and animate pose.
+      if (s.displayedDevice === id && activeModel && !s.exiting) {
         scheduleFrame();
         return;
       }
 
-      if (reducedMotion) {
-        void loadAndInstall(id, false);
+      // If the target model isn't cached yet, show its pixel-exact poster immediately
+      // (zero blank frame) and swap cleanly to WebGL the instant it finishes loading.
+      if (!cache.has(id)) {
+        s.exiting = false;
+        setSmoothFade(false);
+        setCanvasVisible(false);
+        stateRef.current.onPosterNeeded?.(true);
+        void loadAndInstall(id, true);
+        return;
+      }
+
+      // Target model IS already cached: animate smoothly out and spring the new device in.
+      stateRef.current.onPosterNeeded?.(false);
+      if (!activeModel || s.displayedDevice === null || reducedMotion) {
+        installModel(id, cache.get(id)!, !activeModel);
         return;
       }
 
       s.exiting = true;
+      setSmoothFade(true);
       setCanvasVisible(false);
       scheduleFrame();
       swapTimer = window.setTimeout(() => {
         swapTimer = null;
         if (!disposed && stateRef.current.device === id) {
-          void loadAndInstall(id, false);
+          const cached = cache.get(id);
+          if (cached) installModel(id, cached, false);
         }
       }, TRANSITION_OUT_MS);
     };
@@ -867,21 +879,9 @@ export function TapTop3DViewer({
         ref={canvasRef}
         aria-label="Interactive 3D TapTop device preview"
         className={`h-full w-full cursor-grab touch-pan-y active:cursor-grabbing ${
-          hasFirstFrame ? "transition-opacity duration-200" : ""
+          smoothFade ? "transition-opacity duration-200" : ""
         } ${canvasVisible ? "opacity-100" : "opacity-0"}`}
       />
-
-      {switchingLoading ? (
-        <div
-          aria-live="polite"
-          className="pointer-events-none absolute inset-0 flex items-center justify-center"
-        >
-          <div className="flex items-center gap-2.5 rounded-full border border-white/[0.1] bg-[#121826]/90 px-4 py-2 text-xs text-[#9AA4B2] backdrop-blur-md">
-            <span className="h-2 w-2 rounded-full bg-[#F5B83D] motion-safe:animate-pulse" />
-            <span className="taptop-mono">Loading 3D device…</span>
-          </div>
-        </div>
-      ) : null}
     </div>
   );
 }

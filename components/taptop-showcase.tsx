@@ -11,6 +11,21 @@ const TapTop3DViewer = dynamic(
   { ssr: false },
 );
 
+const POSTER_META: Record<TapTopDeviceId, { src: string; alt: string }> = {
+  "iphone-duo": {
+    src: "/models/taptop/iphone-duo-poster.webp",
+    alt: "TapTop running on iPhone Duo in laptop mode",
+  },
+  "iphone-18-pro": {
+    src: "/models/taptop/iphone-18-pro-poster.webp",
+    alt: "TapTop running on iPhone 18 Pro",
+  },
+  ipad: {
+    src: "/models/taptop/ipad-poster.webp",
+    alt: "TapTop running on iPad",
+  },
+};
+
 const DEVICES: {
   id: TapTopDeviceId;
   label: string;
@@ -35,9 +50,19 @@ export function TapTopShowcase() {
   const [device, setDevice] = useState<TapTopDeviceId>("iphone-duo");
   const [duoView, setDuoView] = useState<DuoViewId>("laptop");
   const [liveReady, setLiveReady] = useState(false);
+  const [showPoster, setShowPoster] = useState(true);
   const [autoPaused, setAutoPaused] = useState(false);
   const [interactionTick, setInteractionTick] = useState(0);
   const reduceMotion = useReducedMotion();
+
+  // Warm the browser image cache for the two secondary ~25 KB posters so early device switches
+  // display immediately with zero blank frame even before the background GLB preload finishes.
+  useEffect(() => {
+    for (const id of ["iphone-18-pro", "ipad"] as const) {
+      const img = new window.Image();
+      img.src = POSTER_META[id].src;
+    }
+  }, []);
 
   const pauseAutoCycle = useCallback(() => {
     setAutoPaused(true);
@@ -46,6 +71,10 @@ export function TapTopShowcase() {
 
   const handleFirstFrame = useCallback(() => {
     setLiveReady(true);
+  }, []);
+
+  const handlePosterNeeded = useCallback((needed: boolean) => {
+    setShowPoster(needed);
   }, []);
 
   // After a long idle period on iPhone Duo, gently resume cycling through the Duo views.
@@ -100,9 +129,11 @@ export function TapTopShowcase() {
     pauseAutoCycle();
   };
 
+  const activePoster = POSTER_META[device];
+
   return (
     <div className="mx-auto w-full max-w-4xl">
-      {/* Frameless transparent 3D stage with seamless static poster handoff */}
+      {/* Frameless transparent 3D stage with seamless per-device static poster handoff */}
       <div className="relative h-[340px] w-full sm:h-[460px]">
         <div
           aria-hidden
@@ -113,14 +144,15 @@ export function TapTopShowcase() {
           }}
         />
 
-        {!liveReady ? (
+        {showPoster ? (
           /* eslint-disable-next-line @next/next/no-img-element */
           <img
-            src="/models/taptop/iphone-duo-poster.webp"
-            alt="TapTop running on iPhone Duo in laptop mode"
+            key={activePoster.src}
+            src={activePoster.src}
+            alt={activePoster.alt}
             width={920}
             height={920}
-            fetchPriority="high"
+            fetchPriority={device === "iphone-duo" ? "high" : "auto"}
             decoding="sync"
             className="pointer-events-none absolute inset-0 mx-auto h-full w-auto max-w-full select-none object-contain"
           />
@@ -131,6 +163,7 @@ export function TapTopShowcase() {
           duoView={duoView}
           onInteract={pauseAutoCycle}
           onFirstFrame={handleFirstFrame}
+          onPosterNeeded={handlePosterNeeded}
         />
       </div>
 
