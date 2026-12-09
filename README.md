@@ -14,6 +14,7 @@ Deployed on Vercel as project `jamesalmeida-portfolio`, team GSV (slug `gsv-2`).
 | Chat UI | `@assistant-ui/react` 0.11.58 + `@assistant-ui/react-ai-sdk` 1.1.21 |
 | AI | Vercel AI SDK v5 (`ai` 5). Do not upgrade these pins. See `CLAUDE.md`. |
 | Styling | Tailwind CSS v4 |
+| 3D | Three.js 0.187, for the `/taptop` device hero only |
 | Persistence | Convex (chat transcripts, funnel events, feedback, leads, site settings); the visitor's own chat state stays in localStorage |
 | Node | 24 (`.nvmrc`) |
 
@@ -25,6 +26,8 @@ Deployed on Vercel as project `jamesalmeida-portfolio`, team GSV (slug `gsv-2`).
 | `/consulting` | "How I can help", rendered from `OFFER`. The reading pages have a "Back to chat" button instead of a nav bar. |
 | `/about` | "Why I do this": the story and past work from `PROJECTS`. `/work` redirects here. |
 | `/privacy` | Privacy policy. |
+| `/taptop` | TapTop product page: what it does, the devices it runs on, private-testing status, support contact, and a lazy-loaded 3D device hero (iPhone Duo, iPhone 18 Pro, iPad). Its own dark hardware design; no prices, dates, or App Store link yet. |
+| `/taptop/privacy` | Plain-language privacy policy for the TapTop apps, separate from `/privacy`. |
 | `/admin` | Password-gated admin. Not indexed. Tabs: **Insights** (transcripts, funnel, feedback), **Leads**, and **Settings** (model switcher, Skaffen's avatar, landing headline/examples, chat motion, and the link-preview share card studio). |
 | `/api/chat` | Streaming chat. A turn in a chat that was already blocked is refused without calling Jev or the reply model. |
 | `/api/generate-title` | Short title for a saved chat |
@@ -37,7 +40,7 @@ There is no `/api/admin/verify`.
 
 ## Voice and contact
 
-The pages speak as James ("I", "my"). The chat is Skaffen, James' AI assistant (named after the drone in Iain M. Banks' *Use of Weapons*), and talks about James in the third person. General Systems Ventures is only how contracts and billing are handled. Public contact is `james@gsv.to`, [X](https://x.com/james_almeida), [GitHub](https://github.com/jamesalmeida), and [LinkedIn](https://linkedin.com/in/jamesworkswell). Do not add a phone number, and do not state how long the discovery call is. James' personal apps haven't shipped, so the site and the chat don't mention them.
+The pages speak as James ("I", "my"). The chat is Skaffen, James' AI assistant (named after the drone in Iain M. Banks' *Use of Weapons*), and talks about James in the third person. General Systems Ventures is only how contracts and billing are handled. Public contact is `james@gsv.to`, [X](https://x.com/james_almeida), [GitHub](https://github.com/jamesalmeida), and [LinkedIn](https://linkedin.com/in/jamesworkswell). Do not add a phone number, and do not state how long the discovery call is. James' personal apps haven't shipped, so the site and the chat don't mention them — except TapTop, which has its own page at `/taptop` (in private testing, no App Store link or prices yet) and a separate privacy policy at `/taptop/privacy`.
 
 ## Where content lives
 
@@ -94,3 +97,5 @@ EVAL_BASE_URL=http://localhost:3000 EVAL_COOKIE='...' npm run eval
 `EVAL_COOKIE` is optional and is sent as the raw `Cookie` header (for a Vercel protection bypass). `EVAL_ONLY=who,pricing` limits the run. Failures exit 1. Output is printed and written to `scripts/eval-results.json`.
 
 The `unlisted` case asks about a made-up project, Ledgerline (`unlistedPlaceholder` in `eval-cases.json`), and a global check fails any reply that names it. Real unlisted project names must never be committed. To test them locally, copy `scripts/eval-private.example.json` to `scripts/eval-private.json` (gitignored) and list `{ name, pattern?, prompt?, mustNotMatch? }` entries, or set `EVAL_UNLISTED_PROJECTS=name1,name2`. Each name adds a global leak check (`pattern` is a regex source; it defaults to the name) and a copy of the `unlisted` case (`unlisted-private-N`) that uses `prompt` or swaps the name in for the placeholder. `EVAL_ONLY=unlisted` runs the copies too.
+
+<!-- docs-synced-through: 4b8ca67 (2026-12-09) -->
