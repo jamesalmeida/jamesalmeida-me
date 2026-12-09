@@ -1,47 +1,9 @@
 import Link from "next/link";
 import { SITE } from "@/data/site";
+import { TapTopHeader } from "./taptop-header";
+import { TapTopMark } from "./taptop-mark";
 
-export function TapTopMark({ className = "h-7 w-7" }: { className?: string }) {
-  return (
-    <svg
-      viewBox="0 0 32 32"
-      fill="none"
-      aria-hidden
-      className={className}
-    >
-      <rect
-        x="1"
-        y="1"
-        width="30"
-        height="30"
-        rx="8"
-        fill="#121826"
-        stroke="rgba(255,255,255,0.12)"
-      />
-      {/* Upper display half (above the fold) */}
-      <rect
-        x="7"
-        y="6.5"
-        width="18"
-        height="9.5"
-        rx="2.2"
-        fill="#1A2333"
-        stroke="#F5B83D"
-        strokeWidth="1.4"
-      />
-      <rect x="9.5" y="9.2" width="6.5" height="1.6" rx="0.8" fill="#F2F5FA" fillOpacity="0.85" />
-      <rect x="9.5" y="12" width="4" height="1.4" rx="0.7" fill="#3EDC81" />
-      {/* Hinge line */}
-      <line x1="6.5" y1="18.2" x2="25.5" y2="18.2" stroke="rgba(255,255,255,0.22)" strokeWidth="1" />
-      {/* Lower keyboard half (below the fold) */}
-      <rect x="7" y="20.2" width="3.5" height="2.2" rx="0.7" fill="#2B374D" />
-      <rect x="11.5" y="20.2" width="3.5" height="2.2" rx="0.7" fill="#2B374D" />
-      <rect x="16" y="20.2" width="3.5" height="2.2" rx="0.7" fill="#2B374D" />
-      <rect x="20.5" y="20.2" width="4.5" height="2.2" rx="0.7" fill="#F5B83D" fillOpacity="0.9" />
-      <rect x="9.5" y="23.4" width="13" height="2.1" rx="0.8" fill="#232D3F" />
-    </svg>
-  );
-}
+export { TapTopMark };
 
 export function TapTopShell({
   children,
@@ -63,63 +25,7 @@ export function TapTopShell({
       />
 
       <div className="relative flex min-h-full flex-col">
-        <header className="sticky top-0 z-20 border-b border-white/[0.07] bg-[#0A0F18]/80 backdrop-blur-xl">
-          <div className="mx-auto flex h-16 w-full max-w-5xl items-center justify-between gap-4 px-4 sm:px-6">
-            <Link
-              href="/taptop"
-              className="group flex items-center gap-2.5 text-[#F2F5FA] transition hover:opacity-90"
-              data-cuelume-press="tick"
-            >
-              <TapTopMark className="h-8 w-8 shrink-0" />
-              <span className="flex items-baseline gap-2">
-                <span className="text-[17px] font-semibold tracking-[-0.02em]">TapTop</span>
-                <span className="taptop-mono hidden text-[11px] uppercase tracking-[0.12em] text-[#6B7686] sm:inline">
-                  Remote Desktop
-                </span>
-              </span>
-            </Link>
-
-            <nav aria-label="TapTop navigation" className="flex items-center gap-1 sm:gap-2">
-              {activePage === "privacy" ? (
-                <Link
-                  href="/taptop"
-                  className="rounded-lg px-3 py-1.5 text-sm font-medium text-[#9AA4B2] transition hover:bg-white/[0.05] hover:text-[#F2F5FA]"
-                  data-cuelume-press="tick"
-                >
-                  Overview
-                </Link>
-              ) : (
-                <a
-                  href="#support"
-                  className="rounded-lg px-3 py-1.5 text-sm font-medium text-[#9AA4B2] transition hover:bg-white/[0.05] hover:text-[#F2F5FA]"
-                  data-cuelume-press="tick"
-                >
-                  Support
-                </a>
-              )}
-              <Link
-                href="/taptop/privacy"
-                aria-current={activePage === "privacy" ? "page" : undefined}
-                className={`rounded-lg px-3 py-1.5 text-sm font-medium transition ${
-                  activePage === "privacy"
-                    ? "bg-white/[0.08] text-[#F2F5FA]"
-                    : "text-[#9AA4B2] hover:bg-white/[0.05] hover:text-[#F2F5FA]"
-                }`}
-                data-cuelume-press="tick"
-              >
-                Privacy
-              </Link>
-              <span aria-hidden className="mx-1 hidden h-4 w-px bg-white/[0.1] sm:block" />
-              <Link
-                href="/"
-                className="hidden rounded-lg px-2.5 py-1.5 text-xs font-medium text-[#6B7686] transition hover:text-[#9AA4B2] sm:inline-block"
-                data-cuelume-press="tick"
-              >
-                jamesalmeida.me
-              </Link>
-            </nav>
-          </div>
-        </header>
+        <TapTopHeader activePage={activePage} />
 
         <main className="mx-auto w-full max-w-5xl flex-1 px-4 sm:px-6">{children}</main>
 

@@ -310,6 +310,9 @@ export function TapTop3DViewer({
     enterTwist: 0,
     exiting: false,
     dragging: false,
+    movedEnough: false,
+    startX: 0,
+    startY: 0,
     lastX: 0,
     lastY: 0,
     rawYaw: 0,
@@ -414,7 +417,21 @@ export function TapTop3DViewer({
     const dragQuat = new THREE.Quaternion();
     const twistQuat = new THREE.Quaternion();
     const yAxis = new THREE.Vector3(0, 1, 0);
+    const raycaster = new THREE.Raycaster();
+    const pointerNdc = new THREE.Vector2();
     let currentCamDist = 5.2;
+
+    const hitsActiveModel = (clientX: number, clientY: number) => {
+      if (!activeModel) return false;
+      const rect = canvas.getBoundingClientRect();
+      if (rect.width <= 0 || rect.height <= 0) return false;
+      pointerNdc.set(
+        ((clientX - rect.left) / rect.width) * 2 - 1,
+        -(((clientY - rect.top) / rect.height) * 2 - 1),
+      );
+      raycaster.setFromCamera(pointerNdc, camera);
+      return raycaster.intersectObject(activeModel.root, true).length > 0;
+    };
 
     const fitCameraDistance = () => {
       if (!activeModel) return 5.2;
@@ -801,12 +818,17 @@ export function TapTop3DViewer({
 
     const onPointerDown = (event: PointerEvent) => {
       if (event.button !== 0 && event.pointerType === "mouse") return;
+      // Ignore presses on empty canvas margin next to the device so page scrolling never pauses auto-cycle.
+      if (!hitsActiveModel(event.clientX, event.clientY)) return;
       const s = stateRef.current;
       s.dragging = true;
+      s.movedEnough = false;
+      s.startX = event.clientX;
+      s.startY = event.clientY;
       s.lastX = event.clientX;
       s.lastY = event.clientY;
-      s.onInteract?.();
       if (event.pointerType === "mouse") {
+        canvas.style.cursor = "grabbing";
         try {
           canvas.setPointerCapture(event.pointerId);
         } catch {
@@ -818,22 +840,56 @@ export function TapTop3DViewer({
 
     const onPointerMove = (event: PointerEvent) => {
       const s = stateRef.current;
-      if (!s.dragging) return;
+      if (!s.dragging) {
+        if (event.pointerType === "mouse") {
+          canvas.style.cursor = hitsActiveModel(event.clientX, event.clientY) ? "grab" : "";
+        }
+        return;
+      }
+
+      const totalDx = event.clientX - s.startX;
+      const totalDy = event.clientY - s.startY;
+
+      // On touch, a mostly vertical swipe is a page scroll — abort drag without pausing auto-cycle.
+      if (
+        !s.movedEnough &&
+        event.pointerType !== "mouse" &&
+        Math.abs(totalDy) > Math.abs(totalDx) &&
+        Math.abs(totalDy) > 8
+      ) {
+        s.dragging = false;
+        s.rawYaw = 0;
+        s.rawPitch = 0;
+        scheduleFrame();
+        return;
+      }
+
+      if (!s.movedEnough && Math.hypot(totalDx, totalDy) > 8) {
+        s.movedEnough = true;
+        s.onInteract?.();
+      }
+
       const dx = event.clientX - s.lastX;
       const dy = event.clientY - s.lastY;
       s.lastX = event.clientX;
       s.lastY = event.clientY;
-      s.rawYaw += dx * 0.0055;
-      s.rawPitch += dy * 0.0055;
-      scheduleFrame();
+      if (s.movedEnough) {
+        s.rawYaw += dx * 0.0055;
+        s.rawPitch += dy * 0.0055;
+        scheduleFrame();
+      }
     };
 
     const endDrag = (event: PointerEvent) => {
       const s = stateRef.current;
       if (!s.dragging) return;
       s.dragging = false;
+      s.movedEnough = false;
       s.rawYaw = 0;
       s.rawPitch = 0;
+      if (event.pointerType === "mouse") {
+        canvas.style.cursor = hitsActiveModel(event.clientX, event.clientY) ? "grab" : "";
+      }
       if (canvas.hasPointerCapture(event.pointerId)) {
         canvas.releasePointerCapture(event.pointerId);
       }
@@ -873,12 +929,12 @@ export function TapTop3DViewer({
   return (
     <div
       ref={containerRef}
-      className="relative h-[340px] w-full select-none sm:h-[460px]"
+      className="relative h-[320px] w-full select-none sm:h-[380px] lg:h-[430px]"
     >
       <canvas
         ref={canvasRef}
         aria-label="Interactive 3D TapTop device preview"
-        className={`h-full w-full cursor-grab touch-pan-y active:cursor-grabbing ${
+        className={`h-full w-full touch-pan-y ${
           smoothFade ? "transition-opacity duration-200" : ""
         } ${canvasVisible ? "opacity-100" : "opacity-0"}`}
       />

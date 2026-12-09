@@ -55,15 +55,18 @@ const PLATFORMS = [
 export default function TapTopPage() {
   return (
     <TapTopShell activePage="home">
-      <div className="space-y-16 pb-8 pt-6 sm:space-y-24 sm:pt-10">
+      <div className="space-y-16 pb-8 pt-6 sm:space-y-24 sm:pt-8">
         {/* Hero */}
-        <section className="space-y-4 sm:space-y-6">
-          <div className="mx-auto max-w-2xl space-y-2.5 text-center sm:space-y-3">
-            <h1 className="text-4xl font-bold tracking-[-0.045em] text-[#F2F5FA] sm:text-6xl">
+        <section className="space-y-3 sm:space-y-4">
+          <div className="mx-auto max-w-2xl space-y-2 text-center sm:space-y-2.5">
+            <h1
+              id="taptop-hero-title"
+              className="text-4xl font-bold tracking-[-0.045em] text-[#F2F5FA] sm:text-5xl lg:text-6xl"
+            >
               TapTop
             </h1>
 
-            <p className="mx-auto max-w-xl text-base leading-relaxed text-[#9AA4B2] sm:text-xl sm:leading-8">
+            <p className="mx-auto max-w-xl text-base leading-relaxed text-[#9AA4B2] sm:text-lg sm:leading-7">
               Use your own Mac from your iPhone or iPad, like a laptop in your pocket.
             </p>
           </div>

@@ -134,7 +134,7 @@ export function TapTopShowcase() {
   return (
     <div className="mx-auto w-full max-w-4xl">
       {/* Frameless transparent 3D stage with seamless per-device static poster handoff */}
-      <div className="relative h-[340px] w-full sm:h-[460px]">
+      <div className="relative h-[320px] w-full sm:h-[380px] lg:h-[430px]">
         <div
           aria-hidden
           className="pointer-events-none absolute inset-0"
