@@ -43,7 +43,7 @@ const DUO_VIEWS: { id: DuoViewId; label: string }[] = [
 ];
 
 // Time spent on each Duo view while auto-cycling, and idle time before resuming after user input.
-const AUTO_CYCLE_MS = 4500;
+const AUTO_CYCLE_MS = 2500;
 const IDLE_RESUME_MS = 25_000;
 
 export function TapTopShowcase() {
