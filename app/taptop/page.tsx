@@ -74,9 +74,17 @@ export default function TapTopPage() {
               Use your own Mac from your iPhone or iPad, like a laptop in your pocket.
             </p>
 
-            <p className="taptop-mono text-xs tracking-[0.04em] text-[#6B7686]">
-              App Store name: <span className="text-[#9AA4B2]">TapTop: Remote Desktop</span>
-            </p>
+            <div className="flex justify-center pt-1">
+              <button
+                type="button"
+                disabled
+                aria-disabled="true"
+                className="inline-flex h-11 cursor-not-allowed items-center gap-2 rounded-full border border-white/[0.1] bg-[#121826]/80 px-5 text-sm font-medium text-[#9AA4B2] opacity-85 shadow-[inset_0_1px_0_rgba(255,255,255,0.05)]"
+              >
+                <span className="h-2 w-2 rounded-full bg-[#5B9DFF]" aria-hidden />
+                TestFlight beta — coming soon
+              </button>
+            </div>
           </div>
 
           <TapTopShowcase />
