@@ -8,17 +8,7 @@ import type { DuoViewId, TapTopDeviceId } from "./taptop-3d-viewer";
 
 const TapTop3DViewer = dynamic(
   () => import("./taptop-3d-viewer").then((mod) => mod.TapTop3DViewer),
-  {
-    ssr: false,
-    loading: () => (
-      <div className="flex h-[340px] w-full items-center justify-center sm:h-[460px]">
-        <div className="flex items-center gap-2.5 rounded-full border border-white/[0.1] bg-[#121826]/90 px-4 py-2 text-xs text-[#9AA4B2]">
-          <span className="h-2 w-2 rounded-full bg-[#F5B83D] motion-safe:animate-pulse" />
-          <span className="taptop-mono">Loading 3D device…</span>
-        </div>
-      </div>
-    ),
-  },
+  { ssr: false },
 );
 
 const DEVICES: {
@@ -44,6 +34,7 @@ const IDLE_RESUME_MS = 25_000;
 export function TapTopShowcase() {
   const [device, setDevice] = useState<TapTopDeviceId>("iphone-duo");
   const [duoView, setDuoView] = useState<DuoViewId>("laptop");
+  const [liveReady, setLiveReady] = useState(false);
   const [autoPaused, setAutoPaused] = useState(false);
   const [interactionTick, setInteractionTick] = useState(0);
   const reduceMotion = useReducedMotion();
@@ -53,18 +44,22 @@ export function TapTopShowcase() {
     setInteractionTick((n) => n + 1);
   }, []);
 
+  const handleFirstFrame = useCallback(() => {
+    setLiveReady(true);
+  }, []);
+
   // After a long idle period on iPhone Duo, gently resume cycling through the Duo views.
   useEffect(() => {
-    if (!autoPaused || device !== "iphone-duo" || reduceMotion) return;
+    if (!liveReady || !autoPaused || device !== "iphone-duo" || reduceMotion) return;
     const resumeTimer = window.setTimeout(() => {
       setAutoPaused(false);
     }, IDLE_RESUME_MS);
     return () => window.clearTimeout(resumeTimer);
-  }, [autoPaused, interactionTick, device, reduceMotion]);
+  }, [liveReady, autoPaused, interactionTick, device, reduceMotion]);
 
-  // Auto-cycle through Laptop mode → Unfolded → Closed while untouched on iPhone Duo.
+  // Auto-cycle through Laptop mode → Unfolded → Closed once live 3D is ready on iPhone Duo.
   useEffect(() => {
-    if (autoPaused || device !== "iphone-duo" || reduceMotion) return;
+    if (!liveReady || autoPaused || device !== "iphone-duo" || reduceMotion) return;
 
     let intervalId: number | null = null;
     const start = () => {
@@ -93,7 +88,7 @@ export function TapTopShowcase() {
       stop();
       document.removeEventListener("visibilitychange", onVisibility);
     };
-  }, [autoPaused, device, reduceMotion]);
+  }, [liveReady, autoPaused, device, reduceMotion]);
 
   const handleSelectDevice = (next: TapTopDeviceId) => {
     setDevice(next);
@@ -107,8 +102,8 @@ export function TapTopShowcase() {
 
   return (
     <div className="mx-auto w-full max-w-4xl">
-      {/* Frameless transparent 3D stage */}
-      <div className="relative">
+      {/* Frameless transparent 3D stage with seamless static poster handoff */}
+      <div className="relative h-[340px] w-full sm:h-[460px]">
         <div
           aria-hidden
           className="pointer-events-none absolute inset-0"
@@ -117,7 +112,26 @@ export function TapTopShowcase() {
               "radial-gradient(50% 50% at 50% 50%, rgba(91, 157, 255, 0.12) 0%, rgba(245, 184, 61, 0.05) 42%, rgba(10, 15, 24, 0) 75%)",
           }}
         />
-        <TapTop3DViewer device={device} duoView={duoView} onInteract={pauseAutoCycle} />
+
+        {!liveReady ? (
+          /* eslint-disable-next-line @next/next/no-img-element */
+          <img
+            src="/models/taptop/iphone-duo-poster.webp"
+            alt="TapTop running on iPhone Duo in laptop mode"
+            width={920}
+            height={920}
+            fetchPriority="high"
+            decoding="sync"
+            className="pointer-events-none absolute inset-0 mx-auto h-full w-auto max-w-full select-none object-contain"
+          />
+        ) : null}
+
+        <TapTop3DViewer
+          device={device}
+          duoView={duoView}
+          onInteract={pauseAutoCycle}
+          onFirstFrame={handleFirstFrame}
+        />
       </div>
 
       {/* Controls */}
