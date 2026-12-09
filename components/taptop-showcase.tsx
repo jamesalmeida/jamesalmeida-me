@@ -24,27 +24,11 @@ const TapTop3DViewer = dynamic(
 const DEVICES: {
   id: TapTopDeviceId;
   label: string;
-  caption: string;
   icon: typeof Laptop;
 }[] = [
-  {
-    id: "iphone-duo",
-    label: "iPhone Duo",
-    caption: "Mac screen above the fold with a keyboard below — or folded shut on the cover display",
-    icon: Laptop,
-  },
-  {
-    id: "iphone-18-pro",
-    label: "iPhone 18 Pro",
-    caption: "Mac display resized for your phone so text stays readable",
-    icon: Smartphone,
-  },
-  {
-    id: "ipad",
-    label: "iPad",
-    caption: "Full-width Mac display with on-screen keyboard",
-    icon: Tablet,
-  },
+  { id: "iphone-duo", label: "iPhone Duo", icon: Laptop },
+  { id: "iphone-18-pro", label: "iPhone 18 Pro", icon: Smartphone },
+  { id: "ipad", label: "iPad", icon: Tablet },
 ];
 
 const DUO_VIEWS: { id: DuoViewId; label: string }[] = [
@@ -120,8 +104,6 @@ export function TapTopShowcase() {
     setDuoView(next);
     pauseAutoCycle();
   };
-
-  const activeDevice = DEVICES.find((d) => d.id === device) ?? DEVICES[0];
 
   return (
     <div className="mx-auto w-full max-w-4xl">
@@ -208,8 +190,6 @@ export function TapTopShowcase() {
             })}
           </div>
         ) : null}
-
-        <p className="text-center text-xs text-[#6B7686] sm:text-sm">{activeDevice.caption}</p>
       </div>
     </div>
   );
