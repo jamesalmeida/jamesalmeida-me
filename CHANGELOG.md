@@ -6,6 +6,8 @@ What changes for visitors to jamesalmeida.me. Format: [Keep a Changelog](https:/
 
 ### Added
 
+- TapTop has a product page at `/taptop`: what it does, the devices it runs on, its private-testing status, and a support contact. A lazy-loaded 3D device hero cycles iPhone Duo, iPhone 18 Pro and iPad, with pixel-exact posters and background preloading so switches stay seamless and the title, tagline and model stay above the fold. No prices, dates or App Store link yet.
+- A separate plain-language privacy policy for the TapTop apps at `/taptop/privacy`.
 - Skaffen now works out the job a visitor is trying to get done, not just the tool they have in mind: it asks one question at a time, steps back from a named solution to the underlying job, and keeps asking for as long as it's useful instead of stopping after three or four questions. Worried visitors and individuals aren't asked about roles or money.
 - The chat keeps a short summary of what each visitor needs, so Skaffen doesn't ask the same thing twice. `/admin` shows it on each chat with the readiness scores and every offer made. The privacy policy explains it.
 - Offers now come at the right moment: when a visitor shows they want to move forward, when their replies start to fade, or once Skaffen has enough for a good brief. If they don't take one, Skaffen waits a few turns and stops after three.
@@ -21,6 +23,7 @@ What changes for visitors to jamesalmeida.me. Format: [Keep a Changelog](https:/
 
 ### Changed
 
+- `/taptop` and `/taptop/privacy` use their own dark hardware design instead of the reading-page shell, and both are listed in the sitemap.
 - "Your brief" is now a short summary headed "Does this look right?", with "Book a discovery call", "Send to James" and "Not yet". "Send to James" takes an email and an optional note. James gets exactly what the visitor saw.
 - Long chats keep their memory: Skaffen now sees about 40,000 characters of the chat instead of the last 20 messages, so a normal chat stays whole.
 - Asking what's being noted about you no longer risks being treated as a jailbreak.
