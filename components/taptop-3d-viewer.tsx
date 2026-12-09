@@ -802,7 +802,7 @@ export function TapTop3DViewer({
   return (
     <div
       ref={containerRef}
-      className="relative h-[380px] w-full select-none sm:h-[470px]"
+      className="relative h-[340px] w-full select-none sm:h-[460px]"
     >
       <canvas
         ref={canvasRef}

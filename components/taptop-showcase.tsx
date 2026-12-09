@@ -11,7 +11,7 @@ const TapTop3DViewer = dynamic(
   {
     ssr: false,
     loading: () => (
-      <div className="flex h-[380px] w-full items-center justify-center sm:h-[470px]">
+      <div className="flex h-[340px] w-full items-center justify-center sm:h-[460px]">
         <div className="flex items-center gap-2.5 rounded-full border border-white/[0.1] bg-[#121826]/90 px-4 py-2 text-xs text-[#9AA4B2]">
           <span className="h-2 w-2 rounded-full bg-[#F5B83D] motion-safe:animate-pulse" />
           <span className="taptop-mono">Loading 3D device…</span>

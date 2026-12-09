@@ -55,39 +55,39 @@ const PLATFORMS = [
 export default function TapTopPage() {
   return (
     <TapTopShell activePage="home">
-      <div className="space-y-20 pb-8 pt-12 sm:space-y-24 sm:pt-16">
+      <div className="space-y-16 pb-8 pt-6 sm:space-y-24 sm:pt-10">
         {/* Hero */}
-        <section className="space-y-10 sm:space-y-12">
-          <div className="mx-auto max-w-2xl space-y-5 text-center">
-            <div className="inline-flex items-center gap-2 rounded-full border border-white/[0.1] bg-[#121826]/90 px-3.5 py-1.5 shadow-[inset_0_1px_0_rgba(255,255,255,0.06)]">
+        <section className="space-y-4 sm:space-y-6">
+          <div className="mx-auto max-w-2xl space-y-2.5 text-center sm:space-y-3">
+            <h1 className="text-4xl font-bold tracking-[-0.045em] text-[#F2F5FA] sm:text-6xl">
+              TapTop
+            </h1>
+
+            <p className="mx-auto max-w-xl text-base leading-relaxed text-[#9AA4B2] sm:text-xl sm:leading-8">
+              Use your own Mac from your iPhone or iPad, like a laptop in your pocket.
+            </p>
+          </div>
+
+          <TapTopShowcase />
+
+          <div className="flex flex-wrap items-center justify-center gap-3 pt-4 sm:pt-6">
+            <div className="inline-flex h-10 items-center gap-2 rounded-full border border-white/[0.1] bg-[#121826]/90 px-4 shadow-[inset_0_1px_0_rgba(255,255,255,0.06)]">
               <span className="h-2 w-2 rounded-full bg-[#3EDC81] shadow-[0_0_8px_rgba(62,220,129,0.8)]" />
               <span className="taptop-mono text-[11px] font-medium uppercase tracking-[0.12em] text-[#9AA4B2]">
                 In development · Private testing
               </span>
             </div>
 
-            <h1 className="text-5xl font-bold tracking-[-0.045em] text-[#F2F5FA] sm:text-6xl">
-              TapTop
-            </h1>
-
-            <p className="mx-auto max-w-xl text-lg leading-relaxed text-[#9AA4B2] sm:text-xl sm:leading-8">
-              Use your own Mac from your iPhone or iPad, like a laptop in your pocket.
-            </p>
-
-            <div className="flex justify-center pt-1">
-              <button
-                type="button"
-                disabled
-                aria-disabled="true"
-                className="inline-flex h-11 cursor-not-allowed items-center gap-2 rounded-full border border-white/[0.1] bg-[#121826]/80 px-5 text-sm font-medium text-[#9AA4B2] opacity-85 shadow-[inset_0_1px_0_rgba(255,255,255,0.05)]"
-              >
-                <span className="h-2 w-2 rounded-full bg-[#5B9DFF]" aria-hidden />
-                TestFlight beta — coming soon
-              </button>
-            </div>
+            <button
+              type="button"
+              disabled
+              aria-disabled="true"
+              className="inline-flex h-10 cursor-not-allowed items-center gap-2 rounded-full border border-white/[0.1] bg-[#121826]/80 px-4 text-xs font-medium text-[#9AA4B2] opacity-85 shadow-[inset_0_1px_0_rgba(255,255,255,0.05)] sm:text-sm"
+            >
+              <span className="h-2 w-2 rounded-full bg-[#5B9DFF]" aria-hidden />
+              TestFlight beta — coming soon
+            </button>
           </div>
-
-          <TapTopShowcase />
         </section>
 
         {/* How it works — bento grid */}
