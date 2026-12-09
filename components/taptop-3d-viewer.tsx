@@ -11,13 +11,13 @@ import {
   paintPhoneCanvas,
 } from "@/lib/taptop-screen-canvas";
 
-export type TapTopDeviceId = "iphone-duo" | "iphone-18-pro" | "ipad-mini";
+export type TapTopDeviceId = "iphone-duo" | "iphone-18-pro" | "ipad";
 export type DuoViewId = "laptop" | "flat" | "closed";
 
 const MODEL_URLS: Record<TapTopDeviceId, string> = {
   "iphone-duo": "/models/taptop/iphone-duo.glb",
   "iphone-18-pro": "/models/taptop/iphone-18-pro.glb",
-  "ipad-mini": "/models/taptop/ipad-mini.glb",
+  ipad: "/models/taptop/ipad-mini.glb",
 };
 
 const VIEW_ANGLES: Record<DuoViewId, number> = {
@@ -25,6 +25,10 @@ const VIEW_ANGLES: Record<DuoViewId, number> = {
   flat: 180,
   closed: 0,
 };
+
+// Maximum interactive peek tilt (~20 degrees) before rubber-banding & springing back.
+const MAX_TILT_RAD = (20 * Math.PI) / 180;
+const TRANSITION_OUT_MS = 160;
 
 type CachedModel = {
   root: THREE.Group;
@@ -178,7 +182,7 @@ function buildDuoModel(asset: THREE.Group): CachedModel {
   };
 }
 
-function buildRigidModel(asset: THREE.Group, device: "iphone-18-pro" | "ipad-mini"): CachedModel {
+function buildRigidModel(asset: THREE.Group, device: "iphone-18-pro" | "ipad"): CachedModel {
   let display: THREE.Mesh | null = null;
   asset.traverse((object) => {
     if (object instanceof THREE.Mesh && object.name === "device-screen") {
@@ -189,10 +193,6 @@ function buildRigidModel(asset: THREE.Group, device: "iphone-18-pro" | "ipad-min
     throw new Error(`Device model ${device} missing device-screen mesh`);
   }
   const screenMesh = display as THREE.Mesh;
-
-  if (device === "ipad-mini") {
-    asset.scale.set(0.9, 1, 1);
-  }
 
   asset.updateMatrixWorld(true);
   screenMesh.geometry.computeBoundingBox();
@@ -213,7 +213,7 @@ function buildRigidModel(asset: THREE.Group, device: "iphone-18-pro" | "ipad-min
     paintPhoneCanvas(screenCanvas);
   } else {
     screenCanvas.width = 1080;
-    screenCanvas.height = 1540;
+    screenCanvas.height = 1440;
     paintIpadCanvas(screenCanvas);
   }
 
@@ -284,30 +284,44 @@ export function TapTop3DViewer({
   const containerRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [status, setStatus] = useState<"loading" | "ready" | "error">("loading");
+  const [canvasVisible, setCanvasVisible] = useState(false);
 
   const initialAngle = VIEW_ANGLES[duoView];
   const stateRef = useRef({
     device,
+    displayedDevice: null as TapTopDeviceId | null,
     duoView,
     targetAngle: initialAngle,
     currentAngle: initialAngle,
     targetQuat: targetPoseQuaternion(device, duoView, initialAngle),
     currentQuat: targetPoseQuaternion(device, duoView, initialAngle),
-    invalidate: () => {},
+    // Transition state for smooth device enter/exit
+    enterScale: 1,
+    enterY: 0,
+    enterTwist: 0,
+    exiting: false,
+    // Interactive +-20 deg peek drag with spring bounce-back
+    dragging: false,
+    lastX: 0,
+    lastY: 0,
+    rawYaw: 0,
+    rawPitch: 0,
+    dragYaw: 0,
+    dragPitch: 0,
+    dragYawVel: 0,
+    dragPitchVel: 0,
+    // Callbacks assigned on mount
+    onPropUpdate: () => {},
   });
 
   useEffect(() => {
     const s = stateRef.current;
-    const deviceChanged = s.device !== device;
     const nextAngle = VIEW_ANGLES[duoView];
     s.device = device;
     s.duoView = duoView;
     s.targetAngle = nextAngle;
     s.targetQuat = targetPoseQuaternion(device, duoView, nextAngle);
-    if (deviceChanged) {
-      s.currentQuat.copy(s.targetQuat);
-    }
-    s.invalidate();
+    s.onPropUpdate();
   }, [device, duoView]);
 
   useEffect(() => {
@@ -364,18 +378,35 @@ export function TapTop3DViewer({
     const loader = new GLTFLoader();
     let activeModel: CachedModel | null = null;
     let activeLoad: AbortController | null = null;
+    let swapTimer: number | null = null;
     let disposed = false;
+    let inView = true;
+    let pageVisible = document.visibilityState === "visible";
     let rafId = 0;
     let lastTime = 0;
+    let floatElapsed = 0;
 
     const bounds = new THREE.Box3();
     const sizeVec = new THREE.Vector3();
+    const floatEuler = new THREE.Euler(0, 0, 0, "YXZ");
+    const floatQuat = new THREE.Quaternion();
+    const dragEuler = new THREE.Euler(0, 0, 0, "YXZ");
+    const dragQuat = new THREE.Quaternion();
+    const twistQuat = new THREE.Quaternion();
+    const yAxis = new THREE.Vector3(0, 1, 0);
     let currentCamDist = 5.2;
 
     const fitCameraDistance = () => {
       if (!activeModel) return 5.2;
+      // Measure unscaled resting pose so scale/float animations never fight camera zoom.
+      const prevScale = stage.scale.x;
+      const prevY = stage.position.y;
+      stage.scale.setScalar(1);
+      stage.position.y = 0;
       stage.updateWorldMatrix(true, true);
       bounds.setFromObject(stage);
+      stage.scale.setScalar(prevScale);
+      stage.position.y = prevY;
       if (bounds.isEmpty()) return 5.2;
       bounds.getSize(sizeVec);
       const halfFov = (camera.fov * Math.PI) / 360;
@@ -383,7 +414,7 @@ export function TapTop3DViewer({
       const tanX = tanY * Math.max(0.5, camera.aspect);
       const distY = sizeVec.y / (2 * tanY);
       const distX = sizeVec.x / (2 * tanX);
-      return Math.max(2.9, Math.max(distX, distY) * 1.2 + sizeVec.z * 0.6);
+      return Math.max(2.95, Math.max(distX, distY) * 1.24 + sizeVec.z * 0.62);
     };
 
     const resize = () => {
@@ -397,6 +428,8 @@ export function TapTop3DViewer({
       scheduleFrame();
     };
 
+    const shouldKeepFloating = () => !reducedMotion && inView && pageVisible && activeModel !== null;
+
     const renderTick = (now: number) => {
       rafId = 0;
       if (disposed) return;
@@ -407,6 +440,7 @@ export function TapTop3DViewer({
       let needsAnotherFrame = false;
 
       if (activeModel) {
+        // 1. Fold angle animation on iPhone Duo
         if (activeModel.kind === "duo" && activeModel.setAngle) {
           const diff = s.targetAngle - s.currentAngle;
           if (reducedMotion || Math.abs(diff) < 0.08) {
@@ -423,6 +457,7 @@ export function TapTop3DViewer({
           }
         }
 
+        // 2. Smooth base orientation slerp between preset views
         const angleDiff = s.currentQuat.angleTo(s.targetQuat);
         if (reducedMotion || angleDiff < 0.002) {
           s.currentQuat.copy(s.targetQuat);
@@ -431,8 +466,95 @@ export function TapTop3DViewer({
           needsAnotherFrame = true;
         }
 
-        stage.quaternion.copy(s.currentQuat);
+        // 3. Interactive +-20deg peek drag + elastic spring bounce-back
+        const targetDragYaw = s.dragging ? MAX_TILT_RAD * Math.tanh(s.rawYaw / MAX_TILT_RAD) : 0;
+        const targetDragPitch = s.dragging ? MAX_TILT_RAD * Math.tanh(s.rawPitch / MAX_TILT_RAD) : 0;
 
+        if (s.dragging) {
+          const follow = 1 - Math.exp(-26 * dt);
+          s.dragYaw += (targetDragYaw - s.dragYaw) * follow;
+          s.dragPitch += (targetDragPitch - s.dragPitch) * follow;
+          s.dragYawVel = 0;
+          s.dragPitchVel = 0;
+          needsAnotherFrame = true;
+        } else if (
+          Math.abs(s.dragYaw) > 0.0008 ||
+          Math.abs(s.dragPitch) > 0.0008 ||
+          Math.abs(s.dragYawVel) > 0.002 ||
+          Math.abs(s.dragPitchVel) > 0.002
+        ) {
+          if (reducedMotion) {
+            s.dragYaw = 0;
+            s.dragPitch = 0;
+            s.dragYawVel = 0;
+            s.dragPitchVel = 0;
+          } else {
+            // Lightly underdamped spring for a crisp, tactile bounce back to rest
+            const stiffness = 175;
+            const damping = 17;
+            s.dragYawVel += (-stiffness * s.dragYaw - damping * s.dragYawVel) * dt;
+            s.dragPitchVel += (-stiffness * s.dragPitch - damping * s.dragPitchVel) * dt;
+            s.dragYaw += s.dragYawVel * dt;
+            s.dragPitch += s.dragPitchVel * dt;
+            needsAnotherFrame = true;
+          }
+        } else {
+          s.dragYaw = 0;
+          s.dragPitch = 0;
+          s.dragYawVel = 0;
+          s.dragPitchVel = 0;
+        }
+
+        // 4. Device swap enter/exit transform
+        const targetScale = s.exiting ? 0.88 : 1;
+        const targetEnterY = s.exiting ? -0.14 : 0;
+        const targetTwist = s.exiting ? 0.24 : 0;
+        const transitionSpeed = s.exiting ? 15 : 9.5;
+        if (reducedMotion) {
+          s.enterScale = 1;
+          s.enterY = 0;
+          s.enterTwist = 0;
+        } else {
+          const k = 1 - Math.exp(-transitionSpeed * dt);
+          s.enterScale += (targetScale - s.enterScale) * k;
+          s.enterY += (targetEnterY - s.enterY) * k;
+          s.enterTwist += (targetTwist - s.enterTwist) * k;
+          if (
+            Math.abs(s.enterScale - targetScale) > 0.002 ||
+            Math.abs(s.enterY - targetEnterY) > 0.002 ||
+            Math.abs(s.enterTwist - targetTwist) > 0.002
+          ) {
+            needsAnotherFrame = true;
+          }
+        }
+
+        // 5. Subtle alive levitation + micro-sway so visitors know it's live 3D
+        let floatY = 0;
+        if (shouldKeepFloating()) {
+          floatElapsed += dt;
+          floatY = Math.sin(floatElapsed * 1.15) * 0.048;
+          const swayYaw = Math.sin(floatElapsed * 0.72) * 0.048;
+          const swayPitch = Math.cos(floatElapsed * 0.9) * 0.024;
+          floatEuler.set(swayPitch, swayYaw, 0, "YXZ");
+          floatQuat.setFromEuler(floatEuler);
+          needsAnotherFrame = true;
+        } else {
+          floatQuat.identity();
+        }
+
+        dragEuler.set(s.dragPitch, s.dragYaw, 0, "YXZ");
+        dragQuat.setFromEuler(dragEuler);
+        twistQuat.setFromAxisAngle(yAxis, s.enterTwist);
+
+        stage.quaternion
+          .copy(dragQuat)
+          .multiply(twistQuat)
+          .multiply(floatQuat)
+          .multiply(s.currentQuat);
+        stage.scale.setScalar(s.enterScale);
+        stage.position.set(0, floatY + s.enterY, 0);
+
+        // 6. Smooth camera framing
         const targetDist = fitCameraDistance();
         const distDiff = targetDist - currentCamDist;
         if (reducedMotion || Math.abs(distDiff) < 0.005) {
@@ -459,25 +581,48 @@ export function TapTop3DViewer({
       rafId = window.requestAnimationFrame(renderTick);
     };
 
-    const installModel = (model: CachedModel) => {
+    const installModel = (id: TapTopDeviceId, model: CachedModel, isFirstLoad: boolean) => {
       if (activeModel) stage.remove(activeModel.root);
       activeModel = model;
       stage.add(model.root);
+
       const s = stateRef.current;
+      s.displayedDevice = id;
+      s.exiting = false;
+      s.rawYaw = 0;
+      s.rawPitch = 0;
+      s.dragYaw = 0;
+      s.dragPitch = 0;
+      s.dragYawVel = 0;
+      s.dragPitchVel = 0;
+      s.currentQuat.copy(s.targetQuat);
+
       if (model.kind === "duo" && model.setAngle) {
         model.setAngle(s.currentAngle);
         model.setInnerMode?.(s.currentAngle >= 155 ? "flat" : "laptop");
       }
+
+      if (reducedMotion) {
+        s.enterScale = 1;
+        s.enterY = 0;
+        s.enterTwist = 0;
+      } else {
+        s.enterScale = isFirstLoad ? 0.92 : 0.88;
+        s.enterY = isFirstLoad ? 0.08 : 0.14;
+        s.enterTwist = isFirstLoad ? -0.14 : -0.24;
+      }
+
       stage.quaternion.copy(s.currentQuat);
       currentCamDist = fitCameraDistance();
       setStatus("ready");
+      setCanvasVisible(true);
       scheduleFrame();
     };
 
-    const ensureDeviceLoaded = async (id: TapTopDeviceId) => {
+    const loadAndInstall = async (id: TapTopDeviceId, isFirstLoad: boolean) => {
       const cached = cache.get(id);
       if (cached) {
-        if (activeModel !== cached) installModel(cached);
+        installModel(id, cached, isFirstLoad);
         return;
       }
 
@@ -505,7 +650,7 @@ export function TapTop3DViewer({
 
         cache.set(id, built);
         if (stateRef.current.device === id && !disposed) {
-          installModel(built);
+          installModel(id, built, isFirstLoad);
         }
       } catch (err) {
         if ((err as Error)?.name === "AbortError" || disposed) return;
@@ -513,21 +658,131 @@ export function TapTop3DViewer({
       }
     };
 
-    stateRef.current.invalidate = () => {
-      void ensureDeviceLoaded(stateRef.current.device);
+    const switchToDevice = (id: TapTopDeviceId) => {
+      const s = stateRef.current;
+      if (swapTimer !== null) {
+        window.clearTimeout(swapTimer);
+        swapTimer = null;
+      }
+
+      // First mount: load directly and animate in
+      if (!activeModel || s.displayedDevice === null) {
+        void loadAndInstall(id, true);
+        return;
+      }
+
+      // Same device (e.g. changing Duo posture): stay installed and animate pose
+      if (s.displayedDevice === id && !s.exiting) {
+        scheduleFrame();
+        return;
+      }
+
+      // Transition out the current device smoothly, then swap in the new one
+      if (reducedMotion) {
+        void loadAndInstall(id, false);
+        return;
+      }
+
+      s.exiting = true;
+      setCanvasVisible(false);
+      scheduleFrame();
+      swapTimer = window.setTimeout(() => {
+        swapTimer = null;
+        if (!disposed && stateRef.current.device === id) {
+          void loadAndInstall(id, false);
+        }
+      }, TRANSITION_OUT_MS);
+    };
+
+    stateRef.current.onPropUpdate = () => {
+      switchToDevice(stateRef.current.device);
+    };
+
+    const resizeObserver = new ResizeObserver(resize);
+    resizeObserver.observe(container);
+
+    const intersectionObserver = new IntersectionObserver(
+      (entries) => {
+        inView = entries[0]?.isIntersecting ?? true;
+        if (inView) {
+          lastTime = 0;
+          scheduleFrame();
+        }
+      },
+      { threshold: 0.05 },
+    );
+    intersectionObserver.observe(container);
+
+    const onVisibilityChange = () => {
+      pageVisible = document.visibilityState === "visible";
+      if (pageVisible) {
+        lastTime = 0;
+        scheduleFrame();
+      }
+    };
+    document.addEventListener("visibilitychange", onVisibilityChange);
+
+    // Tactile +-20 deg peek drag (touch-action: pan-y keeps mobile vertical scroll smooth)
+    const onPointerDown = (event: PointerEvent) => {
+      if (event.button !== 0 && event.pointerType === "mouse") return;
+      const s = stateRef.current;
+      s.dragging = true;
+      s.lastX = event.clientX;
+      s.lastY = event.clientY;
+      if (event.pointerType === "mouse") {
+        try {
+          canvas.setPointerCapture(event.pointerId);
+        } catch {
+          // Ignore if capture is unsupported for this pointer.
+        }
+      }
       scheduleFrame();
     };
 
-    const observer = new ResizeObserver(resize);
-    observer.observe(container);
+    const onPointerMove = (event: PointerEvent) => {
+      const s = stateRef.current;
+      if (!s.dragging) return;
+      const dx = event.clientX - s.lastX;
+      const dy = event.clientY - s.lastY;
+      s.lastX = event.clientX;
+      s.lastY = event.clientY;
+      s.rawYaw += dx * 0.0055;
+      s.rawPitch += dy * 0.0055;
+      scheduleFrame();
+    };
+
+    const endDrag = (event: PointerEvent) => {
+      const s = stateRef.current;
+      if (!s.dragging) return;
+      s.dragging = false;
+      s.rawYaw = 0;
+      s.rawPitch = 0;
+      if (canvas.hasPointerCapture(event.pointerId)) {
+        canvas.releasePointerCapture(event.pointerId);
+      }
+      scheduleFrame();
+    };
+
+    canvas.addEventListener("pointerdown", onPointerDown);
+    canvas.addEventListener("pointermove", onPointerMove);
+    canvas.addEventListener("pointerup", endDrag);
+    canvas.addEventListener("pointercancel", endDrag);
+
     resize();
-    void ensureDeviceLoaded(stateRef.current.device);
+    switchToDevice(stateRef.current.device);
 
     return () => {
       disposed = true;
       activeLoad?.abort();
+      if (swapTimer !== null) window.clearTimeout(swapTimer);
       if (rafId) window.cancelAnimationFrame(rafId);
-      observer.disconnect();
+      resizeObserver.disconnect();
+      intersectionObserver.disconnect();
+      document.removeEventListener("visibilitychange", onVisibilityChange);
+      canvas.removeEventListener("pointerdown", onPointerDown);
+      canvas.removeEventListener("pointermove", onPointerMove);
+      canvas.removeEventListener("pointerup", endDrag);
+      canvas.removeEventListener("pointercancel", endDrag);
       for (const model of cache.values()) model.dispose();
       cache.clear();
       scene.environment = null;
@@ -543,8 +798,10 @@ export function TapTop3DViewer({
     >
       <canvas
         ref={canvasRef}
-        aria-label="3D TapTop device preview"
-        className="pointer-events-none h-full w-full"
+        aria-label="Interactive 3D TapTop device preview"
+        className={`h-full w-full cursor-grab touch-pan-y transition-opacity duration-200 active:cursor-grabbing ${
+          canvasVisible ? "opacity-100" : "opacity-0"
+        }`}
       />
 
       {status === "loading" ? (

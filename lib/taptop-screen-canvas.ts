@@ -404,7 +404,7 @@ export function paintPhoneCanvas(canvas: HTMLCanvasElement) {
   drawMacKeyboard(ctx, 0, screenH, w, h - screenH, { showHingeBar: false, bottomInset: 36 });
 }
 
-/** iPad mini display (1080 × 1540 portrait, rotated to landscape or upright). */
+/** iPad display (1080 × 1440 portrait). */
 export function paintIpadCanvas(canvas: HTMLCanvasElement) {
   const w = canvas.width;
   const h = canvas.height;
@@ -413,7 +413,7 @@ export function paintIpadCanvas(canvas: HTMLCanvasElement) {
 
   const screenH = Math.round(h * 0.64);
   drawMacDesktop(ctx, 0, 0, w, screenH, {
-    label: "Mac · iPad mini",
+    label: "Mac · iPad",
     compact: false,
     topInset: 24,
   });

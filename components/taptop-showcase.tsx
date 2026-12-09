@@ -40,8 +40,8 @@ const DEVICES: {
     icon: Smartphone,
   },
   {
-    id: "ipad-mini",
-    label: "iPad mini",
+    id: "ipad",
+    label: "iPad",
     caption: "Full-width Mac display with on-screen keyboard",
     icon: Tablet,
   },
