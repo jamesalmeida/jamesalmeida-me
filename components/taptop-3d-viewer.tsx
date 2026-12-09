@@ -277,9 +277,11 @@ function targetPoseQuaternion(
 export function TapTop3DViewer({
   device,
   duoView,
+  onInteract,
 }: {
   device: TapTopDeviceId;
   duoView: DuoViewId;
+  onInteract?: () => void;
 }) {
   const containerRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -312,7 +314,12 @@ export function TapTop3DViewer({
     dragPitchVel: 0,
     // Callbacks assigned on mount
     onPropUpdate: () => {},
+    onInteract,
   });
+
+  useEffect(() => {
+    stateRef.current.onInteract = onInteract;
+  }, [onInteract]);
 
   useEffect(() => {
     const s = stateRef.current;
@@ -729,6 +736,7 @@ export function TapTop3DViewer({
       s.dragging = true;
       s.lastX = event.clientX;
       s.lastY = event.clientY;
+      s.onInteract?.();
       if (event.pointerType === "mouse") {
         try {
           canvas.setPointerCapture(event.pointerId);
