@@ -14,7 +14,7 @@ Deployed on Vercel as project `jamesalmeida-portfolio`, team GSV (slug `gsv-2`).
 | Chat UI | `@assistant-ui/react` 0.11.58 + `@assistant-ui/react-ai-sdk` 1.1.21 |
 | AI | Vercel AI SDK v5 (`ai` 5). Do not upgrade these pins. See `CLAUDE.md`. |
 | Styling | Tailwind CSS v4 |
-| 3D | Three.js 0.187, for the `/taptop` device hero only |
+| 3D | Three.js 0.187, for the `/taptop` device hero and `/abracad` parametric CAD viewport |
 | Persistence | Convex (chat transcripts, funnel events, feedback, leads, site settings); the visitor's own chat state stays in localStorage |
 | Node | 24 (`.nvmrc`) |
 
@@ -28,6 +28,8 @@ Deployed on Vercel as project `jamesalmeida-portfolio`, team GSV (slug `gsv-2`).
 | `/privacy` | Privacy policy. |
 | `/taptop` | TapTop product page: what it does, the devices it runs on, private-testing status, support contact, and a lazy-loaded 3D device hero (iPhone Duo, iPhone 18 Pro, iPad). Its own dark hardware design; no prices, dates, or App Store link yet. |
 | `/taptop/privacy` | Plain-language privacy policy for the TapTop apps, separate from `/privacy`. |
+| `/abracad` | AbraCAD product page ("Speak it. Print it."): an AI-first, browser- and iPad-ready parametric CAD studio with an interactive Three.js 3D viewport hero, capabilities, local-first privacy summary, platform support, in-development status, and support contact. Its own precision drafting design; no prices, release dates, App Store link, or waitlist. |
+| `/abracad/privacy` | Plain-language privacy policy for AbraCAD (local-first WASM execution, browser storage, Instant Local vs. BYOK providers, zero tracking), separate from `/privacy`. |
 | `/admin` | Password-gated admin. Not indexed. Tabs: **Insights** (transcripts, funnel, feedback), **Leads**, and **Settings** (model switcher, Skaffen's avatar, landing headline/examples, chat motion, and the link-preview share card studio). |
 | `/api/chat` | Streaming chat. A turn in a chat that was already blocked is refused without calling Jev or the reply model. |
 | `/api/generate-title` | Short title for a saved chat |
@@ -40,7 +42,7 @@ There is no `/api/admin/verify`.
 
 ## Voice and contact
 
-The pages speak as James ("I", "my"). The chat is Skaffen, James' AI assistant (named after the drone in Iain M. Banks' *Use of Weapons*), and talks about James in the third person. General Systems Ventures is only how contracts and billing are handled. Public contact is `james@gsv.to`, [X](https://x.com/james_almeida), [GitHub](https://github.com/jamesalmeida), and [LinkedIn](https://linkedin.com/in/jamesworkswell). Do not add a phone number, and do not state how long the discovery call is. James' personal apps haven't shipped, so the site and the chat don't mention them — except TapTop, which has its own page at `/taptop` (in private testing, no App Store link or prices yet) and a separate privacy policy at `/taptop/privacy`.
+The pages speak as James ("I", "my"). The chat is Skaffen, James' AI assistant (named after the drone in Iain M. Banks' *Use of Weapons*), and talks about James in the third person. General Systems Ventures is only how contracts and billing are handled. Public contact is `james@gsv.to`, [X](https://x.com/james_almeida), [GitHub](https://github.com/jamesalmeida), and [LinkedIn](https://linkedin.com/in/jamesworkswell). Do not add a phone number, and do not state how long the discovery call is. James' personal apps haven't shipped, so the site and the chat don't mention them — except TapTop (`/taptop`, `/taptop/privacy`) and AbraCAD (`/abracad`, `/abracad/privacy`), which each have their own isolated product page and privacy policy (in development, no App Store links, prices, or release dates).
 
 ## Where content lives
 
