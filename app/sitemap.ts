@@ -9,5 +9,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     { url: `${SITE.url}/privacy` },
     { url: `${SITE.url}/taptop` },
     { url: `${SITE.url}/taptop/privacy` },
+    { url: `${SITE.url}/abracad` },
+    { url: `${SITE.url}/abracad/privacy` },
   ];
 }
