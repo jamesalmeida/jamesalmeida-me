@@ -6,6 +6,7 @@ What changes for visitors to jamesalmeida.me. Format: [Keep a Changelog](https:/
 
 ### Added
 
+- AbraCAD has a product page at `/abracad` ("Speak it. Print it."): an interactive Three.js 3D viewport hero, capabilities, local-first privacy summary, platform support and support contact. Its own precision drafting design, with no prices, release dates, App Store link or waitlist. A separate plain-language privacy policy lives at `/abracad/privacy`, and both routes are in the sitemap.
 - TapTop has a product page at `/taptop`: what it does, the devices it runs on, its private-testing status, and a support contact. A lazy-loaded 3D device hero cycles iPhone Duo, iPhone 18 Pro and iPad, with pixel-exact posters and background preloading so switches stay seamless and the title, tagline and model stay above the fold. No prices, dates or App Store link yet.
 - A separate plain-language privacy policy for the TapTop apps at `/taptop/privacy`.
 - Skaffen now works out the job a visitor is trying to get done, not just the tool they have in mind: it asks one question at a time, steps back from a named solution to the underlying job, and keeps asking for as long as it's useful instead of stopping after three or four questions. Worried visitors and individuals aren't asked about roles or money.
