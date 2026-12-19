@@ -5,7 +5,12 @@ const nextConfig: NextConfig = {
   reactStrictMode: true,
   // The portfolio page was removed when the site went client-first.
   async redirects() {
-    return [{ source: "/work", destination: "/about", permanent: false }];
+    return [
+      { source: "/work", destination: "/about", permanent: false },
+      { source: "/abracad", destination: "https://abracad.xyz", permanent: true },
+      { source: "/abracad/privacy", destination: "https://abracad.xyz/privacy", permanent: true },
+      { source: "/abracad/:path*", destination: "https://abracad.xyz/:path*", permanent: true },
+    ];
   },
   // Do NOT put secrets in `env` here — that inlines them into the client bundle.
   // Keep ANTHROPIC_API_KEY, OPENAI_API_KEY, ADMIN_PASSWORD, and TYPESAFE_API_KEY in:
