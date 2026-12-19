@@ -1,7 +1,7 @@
 import { ArrowLeft } from "lucide-react";
 import Link from "next/link";
 
-// The reading pages (/consulting, /about, /privacy, /taptop, /taptop/privacy).
+// The reading pages (/consulting, /about, /privacy).
 export function SitePageShell({
   children,
   backHref = "/",

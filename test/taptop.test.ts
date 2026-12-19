@@ -1,51 +1,61 @@
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import sitemap from "@/app/sitemap";
 import { SITE } from "@/data/site";
+import nextConfig from "@/next.config";
 
-const taptopPage = readFileSync(join(process.cwd(), "app", "taptop", "page.tsx"), "utf8");
-const taptopPrivacyPage = readFileSync(
-  join(process.cwd(), "app", "taptop", "privacy", "page.tsx"),
-  "utf8",
-);
+const siteMenu = readFileSync(join(process.cwd(), "components", "site-menu.tsx"), "utf8");
+const knowledge = readFileSync(join(process.cwd(), "data", "knowledge.md"), "utf8");
 
-describe("TapTop pages and sitemap", () => {
-  it("lists both TapTop pages in the sitemap", () => {
+describe("Elseware (formerly TapTop) redirects to elseware.link", () => {
+  it("permanently redirects /taptop, /elseware and subpaths to https://elseware.link", async () => {
+    const redirects = (await nextConfig.redirects?.()) ?? [];
+
+    expect(redirects).toContainEqual({
+      source: "/taptop",
+      destination: "https://elseware.link",
+      permanent: true,
+    });
+    expect(redirects).toContainEqual({
+      source: "/taptop/privacy",
+      destination: "https://elseware.link/privacy",
+      permanent: true,
+    });
+    expect(redirects).toContainEqual({
+      source: "/taptop/:path*",
+      destination: "https://elseware.link/:path*",
+      permanent: true,
+    });
+    expect(redirects).toContainEqual({
+      source: "/elseware",
+      destination: "https://elseware.link",
+      permanent: true,
+    });
+    expect(redirects).toContainEqual({
+      source: "/elseware/privacy",
+      destination: "https://elseware.link/privacy",
+      permanent: true,
+    });
+    expect(redirects).toContainEqual({
+      source: "/elseware/:path*",
+      destination: "https://elseware.link/:path*",
+      permanent: true,
+    });
+  });
+
+  it("removes TapTop routes from the sitemap and deletes moved page files", () => {
     const urls = sitemap().map((entry) => entry.url);
-    expect(urls).toContain(`${SITE.url}/taptop`);
-    expect(urls).toContain(`${SITE.url}/taptop/privacy`);
+    expect(urls).not.toContain(`${SITE.url}/taptop`);
+    expect(urls).not.toContain(`${SITE.url}/taptop/privacy`);
+    expect(existsSync(join(process.cwd(), "app", "taptop"))).toBe(false);
+    expect(existsSync(join(process.cwd(), "components", "taptop-showcase.tsx"))).toBe(false);
+    expect(existsSync(join(process.cwd(), "lib", "taptop-screen-canvas.ts"))).toBe(false);
+    expect(existsSync(join(process.cwd(), "public", "models", "taptop"))).toBe(false);
   });
 
-  it("includes required metadata and content on /taptop without pricing, dates or App Store links", () => {
-    expect(taptopPage).toContain('canonical: "/taptop"');
-    expect(taptopPage).toContain("...OG_MEDIA");
-    expect(taptopPage).toContain(
-      "Use your own Mac from your iPhone or iPad, like a laptop in your pocket.",
-    );
-    expect(taptopPage).toContain("TapTop: Remote Desktop");
-    expect(taptopPage).toContain("In development");
-    expect(taptopPage).toContain("macOS 15 or later");
-    expect(taptopPage).toContain("iOS 18 or later");
-    expect(taptopPage).toContain("iPadOS 18 or later");
-    expect(taptopPage).toContain("iPhone Duo");
-    expect(taptopPage).toContain("/taptop/privacy");
-    expect(taptopPage).toContain("mailto:${SITE.email}");
-    expect(taptopPage).not.toMatch(/apps\.apple\.com/i);
-    expect(taptopPage).not.toMatch(/\$\d/);
-    expect(taptopPage).not.toMatch(/waitlist|sign up for updates/i);
-  });
-
-  it("includes required disclosures, effective date and support contact on /taptop/privacy", () => {
-    expect(taptopPrivacyPage).toContain('canonical: "/taptop/privacy"');
-    expect(taptopPrivacyPage).toContain("...OG_MEDIA");
-    expect(taptopPrivacyPage).toMatch(/Effective date:/);
-    expect(taptopPrivacyPage).toContain("mailto:${SITE.email}");
-    expect(taptopPrivacyPage).toMatch(/no accounts and no sign-up/i);
-    expect(taptopPrivacyPage).toMatch(/end-to-end encrypted/i);
-    expect(taptopPrivacyPage).toMatch(/Keychain/);
-    expect(taptopPrivacyPage).toMatch(/Local Network/);
-    expect(taptopPrivacyPage).toMatch(/off by default/i);
-    expect(taptopPrivacyPage).toMatch(/update this privacy policy/i);
+  it("keeps TapTop and Elseware isolated from the main consulting site navigation and chat knowledge", () => {
+    expect(siteMenu).not.toMatch(/taptop|elseware/i);
+    expect(knowledge).not.toMatch(/taptop|elseware/i);
   });
 });

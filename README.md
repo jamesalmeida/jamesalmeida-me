@@ -14,7 +14,6 @@ Deployed on Vercel as project `jamesalmeida-portfolio`, team GSV (slug `gsv-2`).
 | Chat UI | `@assistant-ui/react` 0.11.58 + `@assistant-ui/react-ai-sdk` 1.1.21 |
 | AI | Vercel AI SDK v5 (`ai` 5). Do not upgrade these pins. See `CLAUDE.md`. |
 | Styling | Tailwind CSS v4 |
-| 3D | Three.js 0.187, for the `/taptop` device hero only |
 | Persistence | Convex (chat transcripts, funnel events, feedback, leads, site settings); the visitor's own chat state stays in localStorage |
 | Node | 24 (`.nvmrc`) |
 
@@ -26,8 +25,7 @@ Deployed on Vercel as project `jamesalmeida-portfolio`, team GSV (slug `gsv-2`).
 | `/consulting` | "How I can help", rendered from `OFFER`. The reading pages have a "Back to chat" button instead of a nav bar. |
 | `/about` | "Why I do this": the story and past work from `PROJECTS`. `/work` redirects here. |
 | `/privacy` | Privacy policy. |
-| `/taptop` | TapTop product page: what it does, the devices it runs on, private-testing status, support contact, and a lazy-loaded 3D device hero (iPhone Duo, iPhone 18 Pro, iPad). Its own dark hardware design; no prices, dates, or App Store link yet. |
-| `/taptop/privacy` | Plain-language privacy policy for the TapTop apps, separate from `/privacy`. |
+| `/taptop`, `/elseware` | Permanently redirect to `https://elseware.link` (subpaths such as `/taptop/privacy` and `/elseware/privacy` redirect to `https://elseware.link/privacy`). The Elseware (formerly TapTop) marketing site and privacy policy now live in the `elseware` repo. |
 | `/abracad` | Permanently redirects to `https://abracad.xyz` (subpaths such as `/abracad/privacy` redirect to `https://abracad.xyz/privacy`). The AbraCAD marketing site and privacy policy now live in the AbraCAD repo. |
 | `/admin` | Password-gated admin. Not indexed. Tabs: **Insights** (transcripts, funnel, feedback), **Leads**, and **Settings** (model switcher, Skaffen's avatar, landing headline/examples, chat motion, and the link-preview share card studio). |
 | `/api/chat` | Streaming chat. A turn in a chat that was already blocked is refused without calling Jev or the reply model. |
@@ -41,7 +39,7 @@ There is no `/api/admin/verify`.
 
 ## Voice and contact
 
-The pages speak as James ("I", "my"). The chat is Skaffen, James' AI assistant (named after the drone in Iain M. Banks' *Use of Weapons*), and talks about James in the third person. General Systems Ventures is only how contracts and billing are handled. Public contact is `james@gsv.to`, [X](https://x.com/james_almeida), [GitHub](https://github.com/jamesalmeida), and [LinkedIn](https://linkedin.com/in/jamesworkswell). Do not add a phone number, and do not state how long the discovery call is. James' personal apps haven't shipped, so the site and the chat don't mention them — except TapTop, which has its own page at `/taptop` (in private testing, no App Store link or prices yet) and a separate privacy policy at `/taptop/privacy`. `/abracad` permanently redirects to `https://abracad.xyz`.
+The pages speak as James ("I", "my"). The chat is Skaffen, James' AI assistant (named after the drone in Iain M. Banks' *Use of Weapons*), and talks about James in the third person. General Systems Ventures is only how contracts and billing are handled. Public contact is `james@gsv.to`, [X](https://x.com/james_almeida), [GitHub](https://github.com/jamesalmeida), and [LinkedIn](https://linkedin.com/in/jamesworkswell). Do not add a phone number, and do not state how long the discovery call is. James' personal apps haven't shipped, so the site and the chat don't mention them. `/taptop` and `/elseware` permanently redirect to `https://elseware.link`, and `/abracad` permanently redirects to `https://abracad.xyz`.
 
 ## Where content lives
 
